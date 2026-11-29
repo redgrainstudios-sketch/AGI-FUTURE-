@@ -51,6 +51,7 @@ label{color:#b6d6ec;font-size:13px}#task> .card:first-child:before{content:"COMM
 <section id="memory" class="hide"><div class="card"><b>الذاكرة الدائمة</b><p class="mu">احفظ معلومات تختارها أنت على الهاتف حتى دون اتصال. عند توفر الخادم تتم مزامنتها ليسترجع AGI Future الذكريات المرتبطة بطلبك. لا تُستخدم الذاكرة كأوامر تنفيذ.</p><textarea id="memcontent" placeholder="اكتب معلومة تريد من AGI Future تذكّرها…"></textarea><input id="memtags" placeholder="وسوم اختيارية، مثل: تفضيلات، مشروع"><div class="row"><button class="btn" id="memsave">احفظ بالذاكرة</button><button class="btn s" id="memrefresh">تحديث القائمة</button></div><div id="memlist" style="margin-top:12px"></div></div></section>\n<section id="set" class="hide"><div class="card">
  <label>عنوان محرك AGI Future المحلي<input id="api" type="url" placeholder="https://your-server.example.com"></label>
  <div class="row"><button class="btn" id="sv">حفظ</button></div>
+ <hr style="border-color:rgba(88,190,235,.16);margin:18px 0"><b>نقل AGI FUTURE بين الأجهزة</b><p class="mu">أنشئ ملف نسخة احتياطية أو استعد بيانات من جهاز آخر. لا يتضمن الملف كلمات المرور أو مفاتيح الوصول.</p><div class="row"><button class="btn" id="backupExport">تصدير نسخة احتياطية</button><button class="btn s" id="backupImportBtn">استيراد نسخة</button><input id="backupFile" type="file" accept="application/json,.json" class="hide"></div><div id="backupStatus" class="mu" style="margin-top:8px"></div>
  <p class="mu">اتركه فارغاً أثناء استخدام التحليل المحلي على الهاتف. لاحقاً ضع عنوان الحاسوب الذي يشغّل محرك AGI Future على شبكتك الخاصة.</p></div></section>
 </main>
 <script src="command-analyzer.js"></script>
@@ -191,6 +192,37 @@ $("#lrn").onclick=async()=>{const t=$("#src").value.trim();if(!t)return;const b=
  a.className="btn";a.style.marginTop="8px";p.append(n,d,a)}catch(e){alert("تعذّر: "+e.message)}b.disabled=false;b.textContent="اكتسب المهارة"};
 $("#memsave").onclick=async()=>{const content=$("#memcontent").value.trim(),tags=$("#memtags").value.trim();if(!content)return;const b=$("#memsave");b.disabled=true;const item={id:"local-"+Date.now(),content,tags};M.unshift(item);sv("memories",M);try{if(C.api){const saved=await apiFetch("/api/memories",{method:"POST",body:JSON.stringify({content,tags})});item.id=saved.id;sv("memories",M)}$("#memcontent").value="";$("#memtags").value="";log("حُفظت ذاكرة جديدة");loadMemories()}catch(e){log("حُفظت الذاكرة على الهاتف؛ ستتم مزامنتها لاحقاً: "+e.message);$("#memcontent").value="";$("#memtags").value="";loadMemories()}b.disabled=false};
 $("#memrefresh").onclick=loadMemories;
+
+async function exportPortableBackup(){
+ const status=$("#backupStatus"),button=$("#backupExport");button.disabled=true;status.textContent="يتم تجهيز النسخة…";
+ try{
+  let serverData=null;
+  if(C.api){try{serverData=await apiFetch("/api/backup/export")}catch(e){status.textContent="تعذّر تصدير بيانات الخادم: "+e.message;throw e}}
+  const payload={format:"agi-future-device-package",schema_version:1,exported_at:new Date().toISOString(),
+   local_data:{skills:S,memories:M,activity_log:L},server_backup:serverData};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="agi-future-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  status.textContent=serverData?"اكتملت النسخة وتشمل بيانات الهاتف والخادم.":"اكتملت نسخة بيانات الهاتف فقط؛ اربط الخادم لتضمين المحادثات والبيانات المركزية.";
+ }catch(e){if(!status.textContent.startsWith("تعذّر"))status.textContent="فشل التصدير: "+e.message}
+ button.disabled=false;
+}
+async function importPortableBackup(file){
+ const status=$("#backupStatus");status.textContent="يتم فحص النسخة…";
+ try{
+  const pack=JSON.parse(await file.text());
+  if(pack.format!=="agi-future-device-package"||pack.schema_version!==1||!pack.local_data)throw new Error("ملف النسخة غير معروف أو إصداره غير مدعوم.");
+  const local=pack.local_data;
+  if(Array.isArray(local.skills)){const ids=new Set(S.map(x=>x.id));for(const x of local.skills)if(x&&x.id&&!ids.has(x.id)){S.push(x);ids.add(x.id)}sv("skills",S);drawSkills()}
+  if(Array.isArray(local.memories)){const ids=new Set(M.map(x=>x.id));for(const x of local.memories)if(x&&x.id&&!ids.has(x.id)){M.push(x);ids.add(x.id)}sv("memories",M);loadMemories()}
+  if(Array.isArray(local.activity_log)){const keys=new Set(L.map(x=>x.t+"|"+x.m));for(const x of local.activity_log)if(x&&!keys.has(x.t+"|"+x.m)){L.push(x);keys.add(x.t+"|"+x.m)}L=L.slice(0,200);sv("log",L);drawLog()}
+  let serverMessage="";if(pack.server_backup){if(C.api){const result=await apiFetch("/api/backup/import",{method:"POST",body:JSON.stringify(pack.server_backup)});serverMessage=" وتم دمج بيانات الخادم."}else{serverMessage=" بيانات الخادم داخل الملف؛ اربط خادماً موثوقاً ثم أعد الاستيراد لاستعادتها."}}
+  syncSkills();syncMemories();log("تم استيراد نسخة احتياطية");status.textContent="اكتمل الاستيراد دون حذف بيانات موجودة."+serverMessage;
+ }catch(e){status.textContent="لم تكتمل الاستعادة: "+e.message}
+}
+$("#backupExport").onclick=exportPortableBackup;
+$("#backupImportBtn").onclick=()=>$("#backupFile").click();
+$("#backupFile").onchange=e=>{const file=e.target.files&&e.target.files[0];if(file)importPortableBackup(file);e.target.value=""};
+
 $("#api").value=C.api||"";
 $("#sv").onclick=()=>{C={api:$("#api").value.trim().replace(/\/$/,"")};sv("cfg",C);syncSkills();syncMemories();alert("تم حفظ رابط الخادم")};
 drawSkills();drawLog();syncSkills();syncMemories();
