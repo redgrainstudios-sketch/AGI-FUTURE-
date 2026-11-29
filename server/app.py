@@ -63,6 +63,11 @@ def init_db():
             id TEXT PRIMARY KEY, name TEXT NOT NULL, icon TEXT NOT NULL DEFAULT '✨',
             instructions TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1,
             created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+        # Upgrade databases created by earlier app versions without losing saved memories.
+        memory_columns = {row["name"] for row in conn.execute("PRAGMA table_info(memories)").fetchall()}
+        if "updated_at" not in memory_columns:
+            conn.execute("ALTER TABLE memories ADD COLUMN updated_at TEXT NOT NULL DEFAULT ''")
+            conn.execute("UPDATE memories SET updated_at=created_at WHERE updated_at=''")
 
 
 @app.on_event("startup")
