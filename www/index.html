@@ -28,7 +28,8 @@ img.gen{width:100%;border-radius:12px;margin-top:10px}
 <main>
 <section id="task">
  <div class="card"><textarea id="q" placeholder="شو بدك ينفّذ؟ (كود، تطبيق، صورة، خطة مونتاج…)"></textarea>
- <div class="row"><button class="btn" id="go">نفّذ</button></div></div>
+ <div class="row"><button class="btn" id="go">حلّل الأمر</button></div></div>
+ <div class="card hide" id="plan"><b>تحليل AGI Future على الجهاز</b><div id="planbody" class="out" style="margin-top:8px"></div><div class="row"><button class="btn" id="asklocal">أرسل إلى العقل المحلي (عند توفره)</button></div></div>
  <div class="card hide" id="res"><div id="used"></div><div class="out" id="ans"></div><div id="imgs"></div>
  <div class="hide" id="fb"><div class="row"><button class="btn s" data-f="good">👍 ممتاز</button><button class="btn s" data-f="bad">👎 يحتاج تحسين</button></div>
  <input id="note" placeholder="ملاحظة اختيارية للتحسين"></div></div>
@@ -38,9 +39,9 @@ img.gen{width:100%;border-radius:12px;margin-top:10px}
  <textarea id="src"></textarea><div class="row"><button class="btn" id="lrn">اكتسب المهارة</button></div><div id="prev" class="hide" style="margin-top:12px"></div></div></section>
 <section id="log" class="hide"><div class="card" id="loglist"></div></section>
 <section id="set" class="hide"><div class="card">
- <label>رابط خادم AGI Future API<input id="api" type="url" placeholder="https://your-server.example.com"></label>
+ <label>عنوان محرك AGI Future المحلي<input id="api" type="url" placeholder="https://your-server.example.com"></label>
  <div class="row"><button class="btn" id="sv">حفظ</button></div>
- <p class="mu">ضع رابط الخادم الذي يستضيف Backend. مفاتيح Claude وOpenAI يجب أن تبقى على الخادم، ولا تضعها هنا أو داخل التطبيق.</p></div></section>
+ <p class="mu">اتركه فارغاً أثناء استخدام التحليل المحلي على الهاتف. لاحقاً ضع عنوان الحاسوب الذي يشغّل محرك AGI Future على شبكتك الخاصة.</p></div></section>
 </main>
 <script>
 const $=s=>document.querySelector(s);
@@ -52,7 +53,7 @@ const DEF=[
 {id:"img",icon:"🎨",name:"الصور والتصميم",ins:"حوّل الفكرة لوصف صورة احترافي مفصّل: الموضوع، الأسلوب، الإضاءة، التكوين، الألوان."},
 {id:"vid",icon:"🎬",name:"المونتاج",ins:"ضع خطة مونتاج لقطة بلقطة: المدة، نوع اللقطة، الانتقال، الموسيقى، النص، الإيقاع، التصدير."},
 {id:"res",icon:"🔎",name:"البحث والتحليل",ins:"حلّل بخطوات منظمة، فرّق بين الحقائق والافتراضات، وقدّم خلاصة عملية."}];
-let S=ld("skills",DEF),L=ld("log",[]),C=ld("cfg",{api:"http://127.0.0.1:8000"}),cur=null,draft=null,currentConversationId=null;
+let S=ld("skills",DEF),L=ld("log",[]),C=ld("cfg",{api:""}),cur=null,draft=null,currentConversationId=null;
 const log=t=>{L.unshift({t:new Date().toLocaleString("ar"),m:t});L=L.slice(0,60);sv("log",L);drawLog()};
 const persist=()=>{sv("skills",S);drawSkills()};
 const snap=s=>{s.hist=(s.hist||[]).concat(s.ins).slice(-5)};
@@ -90,17 +91,55 @@ async function genImage(prompt){
  const j=await r.json();if(!r.ok)throw new Error(j.detail||"تعذّر توليد الصورة ("+r.status+")");
  return j.image}
 const catalog=()=>S.map(s=>s.id+": "+s.name+" — "+s.ins).join("\n");
-$("#go").onclick=async()=>{const q=$("#q").value.trim();if(!q)return;const go=$("#go");go.disabled=true;
- $("#res").classList.remove("hide");$("#fb").classList.add("hide");$("#used").textContent="";$("#imgs").textContent="";$("#ans").textContent="يفكّر…";
+
+function analyzeCommand(text){
+ const q=text.trim(), low=q.toLowerCase();
+ const rules=[
+  {id:"code",keys:["كود","برمج","برنامج","python","javascript","موقع","خطأ"],label:"برمجة وتطوير"},
+  {id:"apps",keys:["تطبيق","اندرويد","android","واجهة","شاشة","apk"],label:"تصميم تطبيق"},
+  {id:"img",keys:["صورة","ارسم","شعار","لوجو","image"],label:"تصميم بصري"},
+  {id:"vid",keys:["فيديو","مونتاج","مقطع","ريلز"],label:"إنتاج فيديو"},
+  {id:"res",keys:["ابحث","حلل","قارن","اشرح","مصادر","معلومات","خطة"],label:"بحث وتحليل"}
+ ];
+ const hits=rules.filter(r=>r.keys.some(k=>low.includes(k)));
+ const ids=hits.length?hits.map(x=>x.id):["res"], chosen=S.filter(s=>ids.includes(s.id));
+ const risks=[];
+ if(/احذف|امسح|الغِ|شراء|ادفع|حوّل|انشر|ارسل|أرسل|كلمة مرور|password|مفتاح api/i.test(q))risks.push("قد يتضمن الأمر حذفاً أو إجراءً خارجياً أو بيانات حساسة؛ يلزم تأكيد صريح قبل التنفيذ.");
+ if(/نفذ|شغل|ثبت|حمّل|تحميل|افتح ملف|عدّل النظام/i.test(q))risks.push("الأمر يطلب إجراءً تنفيذياً؛ حالياً نحلله فقط ولا ننفّذ أوامر نظام على الهاتف.");
+ const steps=["فهم الطلب وتحديد النتيجة المطلوبة.","اختيار المهارات المناسبة: "+(chosen.map(s=>s.name).join("، ")||"تحليل عام")+".","تقسيم الطلب إلى مهام فرعية عند الحاجة.","تحديد المخرجات ومراجعة النتيجة.","طلب موافقتك قبل أي إجراء حساس."];
+ return {category:hits.map(x=>x.label).join(" + ")||"طلب عام / يحتاج تصنيفاً أدق",chosen,steps,risks,complexity:q.length>240?"متوسط إلى مرتفع":q.length>80?"متوسط":"بسيط"};
+}
+function showLocalPlan(q){
+ const p=analyzeCommand(q),box=$("#planbody");box.textContent="";
+ const add=(a,b)=>{const d=document.createElement("div");d.style.marginBottom="6px";const strong=document.createElement("b");strong.textContent=a+" ";const val=document.createElement("span");val.textContent=b;d.append(strong,val);box.append(d)};
+ add("نوع الطلب:",p.category);add("التعقيد:",p.complexity);add("المهارات:",p.chosen.map(s=>s.icon+" "+s.name).join("، ")||"تحليل عام");
+ const title=document.createElement("b");title.textContent="خطة المعالجة:";box.append(title);
+ p.steps.forEach((s,i)=>{const d=document.createElement("div");d.textContent=(i+1)+". "+s;box.append(d)});
+ if(p.risks.length)add("تنبيه أمان:",p.risks.join(" "));
+ const note=document.createElement("div");note.className="mu";note.style.marginTop="8px";note.textContent="تحليل أولي يعمل على الهاتف دون إنترنت أو نموذج خارجي. لا يعني أن المهمة نُفذت؛ التفكير العميق والتنفيذ يحتاجان إلى محرك محلي متصل.";box.append(note);
+ $("#plan").classList.remove("hide");
+}
+
+
+let pendingCommand="";
+$("#go").onclick=()=>{
+ const q=$("#q").value.trim();if(!q)return;
+ pendingCommand=q;showLocalPlan(q);log("تحليل محلي: "+q.slice(0,40));
+};
+$("#asklocal").onclick=async()=>{
+ if(!pendingCommand)return;
+ const b=$("#asklocal");b.disabled=true;b.textContent="يتصل بالعقل المحلي…";
+ $("#res").classList.remove("hide");$("#fb").classList.add("hide");$("#used").textContent="";$("#imgs").textContent="";$("#ans").textContent="جارٍ إرسال الأمر إلى محرك النموذج المحلي…";
  try{
- const rt=await cjson("المهمة: "+q+"\n\nالمهارات:\n"+catalog()+'\n\nاختر 1-3 مهارات مناسبة. وإذا كانت المهمة تطلب توليد صورة فعلاً اكتب في image وصفاً إنجليزياً مفصلاً للصورة، وإلا اتركه فارغاً. JSON فقط: {"skills":["id"],"image":""}');
- const ids=(rt.skills||[]).filter(i=>S.some(s=>s.id===i));const used=ids.length?S.filter(s=>ids.includes(s.id)):S.slice(0,1);
- used.forEach(s=>{const c=document.createElement("span");c.className="chip";c.textContent=s.icon+" "+s.name;$("#used").append(c)});
- const ans=await claude("أنت وكيل ذكي يتقن المهارات التالية. التزم بتعليماتها وأجب بالعربية.\n\n"+used.map(s=>"## "+s.name+"\n"+s.ins).join("\n\n")+"\n\nالمهمة: "+q+(rt.image?"\n(سيتم توليد الصورة تلقائياً، لا تصفها طويلاً.)":""),4000);
- cur={q,used:used.map(s=>s.id),ans,conversation_id:currentConversationId};$("#ans").textContent=ans;$("#fb").classList.remove("hide");log("مهمة: "+q.slice(0,40));
- if(rt.image){const m=document.createElement("div");m.className="mu";m.textContent="يولّد الصورة…";$("#imgs").append(m);
-  try{const im=document.createElement("img");im.className="gen";im.src=await genImage(rt.image);m.remove();$("#imgs").append(im);log("ولّد صورة")}catch(e){m.textContent="تعذّر توليد الصورة: "+e.message}}
- }catch(e){$("#ans").textContent="تعذّر التنفيذ: "+e.message}go.disabled=false};
+  const p=analyzeCommand(pendingCommand),skills=p.chosen;
+  const prompt="حلّل الطلب بعمق، ولا تدّع تنفيذ أفعال خارجية. اذكر الافتراضات والخطوات والمخرجات.\nالتصنيف: "+p.category+"\nالمهارات: "+skills.map(s=>s.name+": "+s.ins).join("\n")+"\nطلب المستخدم: "+pendingCommand;
+  const ans=await claude(prompt,4000);
+  cur={q:pendingCommand,used:skills.map(s=>s.id),ans,conversation_id:currentConversationId};
+  skills.forEach(s=>{const chip=document.createElement("span");chip.className="chip";chip.textContent=s.icon+" "+s.name;$("#used").append(chip)});
+  $("#ans").textContent=ans;$("#fb").classList.remove("hide");log("استجابة المحرك المحلي: "+pendingCommand.slice(0,40));
+ }catch(e){$("#ans").textContent="التحليل الأولي ظاهر أعلاه. لم أستطع الوصول إلى محرك النموذج المحلي: "+e.message+"\nلم يتم إرسال الطلب إلى Claude أو OpenAI."}
+ b.disabled=false;b.textContent="أرسل إلى العقل المحلي (عند توفره)";
+};
 document.querySelectorAll("[data-f]").forEach(b=>b.onclick=async()=>{
  if(!cur)return;
  const rating=b.dataset.f==="good"?1:-1,note=$("#note").value.trim();
@@ -122,7 +161,7 @@ $("#lrn").onclick=async()=>{const t=$("#src").value.trim();if(!t)return;const b=
  const d=document.createElement("div");d.className="mu";d.textContent=draft.ins;
  const a=btn("احفظ",()=>{S.push({id:"u"+Date.now(),icon:draft.icon||"✨",name:draft.name,ins:draft.ins,ver:1});persist();log("مهارة جديدة: "+draft.name);p.classList.add("hide");$("#src").value=""});
  a.className="btn";a.style.marginTop="8px";p.append(n,d,a)}catch(e){alert("تعذّر: "+e.message)}b.disabled=false;b.textContent="اكتسب المهارة"};
-$("#api").value=C.api||"http://127.0.0.1:8000";
+$("#api").value=C.api||"";
 $("#sv").onclick=()=>{C={api:$("#api").value.trim().replace(/\/$/,"")};sv("cfg",C);alert("تم حفظ رابط الخادم")};
 drawSkills();drawLog();
 </script></body></html>
