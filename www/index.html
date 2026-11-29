@@ -101,11 +101,11 @@ function drawSkills(){const box=$("#sklist");box.textContent="";
  d.append(n,p,r);c.append(i,d);box.append(c)})}
 function drawLog(){const b=$("#loglist");b.textContent="";if(!L.length){b.textContent="لا نشاط بعد.";return}
  L.forEach(x=>{const d=document.createElement("div");d.className="log";d.textContent=x.t+" — "+x.m;b.append(d)})}
-async function claude(prompt,max){
+async function claude(prompt,max,activeSkills=[]){
  const base=(C.api||"").trim().replace(/\/$/,"");
  if(!base)throw new Error("أدخل رابط خادم AGI Future API من الإعدادات.");
  const r=await fetch(base+"/api/chat",{method:"POST",headers:{"content-type":"application/json"},
- body:JSON.stringify({message:prompt,conversation_id:currentConversationId})});
+ body:JSON.stringify({message:prompt,conversation_id:currentConversationId,skills:activeSkills.map(s=>s.name+": "+s.ins)})});
  const j=await r.json();if(!r.ok)throw new Error(j.detail||"تعذّر الاتصال بالخادم ("+r.status+")");
  currentConversationId=j.conversation_id||currentConversationId;return j.answer||""}
 async function cjson(p){const t=await claude(p,1500);const m=t.match(/\{[\s\S]*\}/);if(!m)throw new Error("رد غير صالح");return JSON.parse(m[0])}
@@ -151,7 +151,7 @@ $("#asklocal").onclick=async()=>{
  try{
   const p=analyzeCommand(pendingCommand),skills=p.chosen;
   const prompt="حلّل الطلب بعمق، ولا تدّع تنفيذ أفعال خارجية. اذكر الافتراضات والخطوات والمخرجات.\nالتصنيف: "+p.category+"\nالمهارات: "+skills.map(s=>s.name+": "+s.ins).join("\n")+"\nطلب المستخدم: "+pendingCommand;
-  const ans=await claude(prompt,4000);
+  const ans=await claude(prompt,4000,skills);
   cur={q:pendingCommand,used:skills.map(s=>s.id),ans,conversation_id:currentConversationId};
   skills.forEach(s=>{const chip=document.createElement("span");chip.className="chip";chip.textContent=s.icon+" "+s.name;$("#used").append(chip)});
   $("#ans").textContent=ans;$("#fb").classList.remove("hide");log("استجابة المحرك المحلي: "+pendingCommand.slice(0,40));
