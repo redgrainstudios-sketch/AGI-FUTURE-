@@ -67,4 +67,7 @@ Build AGI Future as a progressively more capable, measurable, tool-using AI syst
 - API keys are read from server environment variables / local `.env`; `.env` and database files are ignored by Git.
 - Feedback is recorded for later evaluation and does not auto-edit skills or train weights.
 - Current backend is development-only: authentication and per-user authorization are still required before public deployment.
-- Next work: connect the web/Android UI to this API, then add authentication, per-user data isolation, semantic retrieval, and tests.
+- Existing web UI now routes chat and image generation through the backend URL; provider keys were removed from browser settings and remain server-side.
+- Feedback now goes to the backend for storage rather than silently rewriting skill instructions.
+- Android requires a reachable backend URL; `127.0.0.1` on a phone is not the development computer.
+- Next work: add authentication and per-user data isolation, connect memory management to the UI, implement semantic retrieval and tests, then harden deployment.
