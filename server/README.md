@@ -29,7 +29,7 @@ uvicorn app:app --reload --host 127.0.0.1 --port 8000
 
 - `GET /health`: liveness check.
 - `POST /api/chat`: sends a chat message through the server-configured provider and persists conversation messages in SQLite.
-- `POST /api/feedback`: stores a 👍/👎 rating and optional note. It deliberately does not mutate prompts or model weights.
+- `POST /api/images`: generates an image through the server-held OpenAI key.\n- `POST /api/feedback`: stores a 👍/👎 rating and optional note. It deliberately does not mutate prompts or model weights.
 - `POST /api/memories`: stores a user-provided memory.
 - `GET /api/memories?q=...`: lists memories or performs simple keyword matching.
 - `DELETE /api/memories/{id}`: deletes one memory.
@@ -49,5 +49,5 @@ Example chat request:
 - Authentication and per-user authorization are not implemented yet. Do not expose this API publicly until they are added.
 - SQLite memory search is keyword-based, not vector/semantic retrieval.
 - Provider credentials belong only in server environment variables or a secret manager.
-- The mobile/web UI migration to this API is a separate integration step; do not enter provider keys into the browser UI.
+- The current web UI calls `/api/chat` and `/api/images` through the configured backend URL; it no longer sends provider keys from the browser.\n- The UI sends feedback to `/api/feedback`; feedback is stored, not used for automatic prompt mutation.\n- The API URL must be reachable from the device. For Android, `127.0.0.1` points to the phone itself, so configure a reachable HTTPS server URL.
 - Feedback is stored for later evaluation; it does not automatically train a model or change skills.
