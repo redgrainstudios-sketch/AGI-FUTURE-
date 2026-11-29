@@ -193,24 +193,47 @@ $("#lrn").onclick=async()=>{const t=$("#src").value.trim();if(!t)return;const b=
 $("#memsave").onclick=async()=>{const content=$("#memcontent").value.trim(),tags=$("#memtags").value.trim();if(!content)return;const b=$("#memsave");b.disabled=true;const item={id:"local-"+Date.now(),content,tags};M.unshift(item);sv("memories",M);try{if(C.api){const saved=await apiFetch("/api/memories",{method:"POST",body:JSON.stringify({content,tags})});item.id=saved.id;sv("memories",M)}$("#memcontent").value="";$("#memtags").value="";log("حُفظت ذاكرة جديدة");loadMemories()}catch(e){log("حُفظت الذاكرة على الهاتف؛ ستتم مزامنتها لاحقاً: "+e.message);$("#memcontent").value="";$("#memtags").value="";loadMemories()}b.disabled=false};
 $("#memrefresh").onclick=loadMemories;
 
+async function deriveBackupKey(passphrase,salt){
+ const material=await crypto.subtle.importKey("raw",new TextEncoder().encode(passphrase),"PBKDF2",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:310000,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
 async function exportPortableBackup(){
  const status=$("#backupStatus"),button=$("#backupExport");button.disabled=true;status.textContent="يتم تجهيز النسخة…";
  try{
+  const passphrase=prompt("أنشئ كلمة سر قوية لتشفير النسخة. ستحتاجها عند الاستعادة على أي جهاز:");
+  if(!passphrase||passphrase.length<12)throw new Error("استخدم كلمة سر لا تقل عن 12 حرفاً.");
+  const confirmPass=prompt("أعد كتابة كلمة السر للتأكيد:");
+  if(passphrase!==confirmPass)throw new Error("كلمتا السر غير متطابقتين.");
   let serverData=null;
   if(C.api){try{serverData=await apiFetch("/api/backup/export")}catch(e){status.textContent="تعذّر تصدير بيانات الخادم: "+e.message;throw e}}
   const payload={format:"agi-future-device-package",schema_version:1,exported_at:new Date().toISOString(),
    local_data:{skills:S,memories:M,activity_log:L},server_backup:serverData};
-  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await deriveBackupKey(passphrase,salt);
+  const plaintext=new TextEncoder().encode(JSON.stringify(payload));
+  const ciphertext=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,plaintext);
+  const encrypted={format:"agi-future-encrypted-backup",schema_version:1,kdf:"PBKDF2-SHA256",iterations:310000,
+   cipher:"AES-256-GCM",salt:btoa(String.fromCharCode(...salt)),iv:btoa(String.fromCharCode(...iv)),
+   ciphertext:btoa(String.fromCharCode(...new Uint8Array(ciphertext)))};
+  const blob=new Blob([JSON.stringify(encrypted)],{type:"application/json"});
   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="agi-future-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
-  status.textContent=serverData?"اكتملت النسخة وتشمل بيانات الهاتف والخادم.":"اكتملت نسخة بيانات الهاتف فقط؛ اربط الخادم لتضمين المحادثات والبيانات المركزية.";
+  status.textContent=serverData?"اكتملت نسخة مشفّرة بكلمة السر وتشمل بيانات الهاتف والخادم.":"اكتملت نسخة مشفّرة بكلمة السر لبيانات الهاتف فقط؛ اربط الخادم لتضمين المحادثات والبيانات المركزية.";
  }catch(e){if(!status.textContent.startsWith("تعذّر"))status.textContent="فشل التصدير: "+e.message}
  button.disabled=false;
 }
 async function importPortableBackup(file){
  const status=$("#backupStatus");status.textContent="يتم فحص النسخة…";
  try{
-  const pack=JSON.parse(await file.text());
-  if(pack.format!=="agi-future-device-package"||pack.schema_version!==1||!pack.local_data)throw new Error("ملف النسخة غير معروف أو إصداره غير مدعوم.");
+  let pack=JSON.parse(await file.text());
+  if(pack.format!=="agi-future-encrypted-backup"||pack.schema_version!==1||pack.cipher!=="AES-256-GCM"||pack.kdf!=="PBKDF2-SHA256")throw new Error("صيغة النسخة المشفّرة غير معروفة أو غير مدعومة.");
+  const passphrase=prompt("أدخل كلمة سر النسخة الاحتياطية لفك التشفير:");
+  if(!passphrase)throw new Error("يجب إدخال كلمة السر.");
+  const decode=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+  const salt=decode(pack.salt),iv=decode(pack.iv),ciphertext=decode(pack.ciphertext);
+  const key=await deriveBackupKey(passphrase,salt);
+  let plaintext;try{plaintext=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,ciphertext)}catch(e){throw new Error("كلمة السر غير صحيحة أو الملف تالف.")}
+  pack=JSON.parse(new TextDecoder().decode(plaintext));
+  if(pack.format!=="agi-future-device-package"||pack.schema_version!==1||!pack.local_data)throw new Error("محتوى النسخة بعد فك التشفير غير صالح.");
   const local=pack.local_data;
   if(Array.isArray(local.skills)){const ids=new Set(S.map(x=>x.id));for(const x of local.skills)if(x&&x.id&&!ids.has(x.id)){S.push(x);ids.add(x.id)}sv("skills",S);drawSkills()}
   if(Array.isArray(local.memories)){const ids=new Set(M.map(x=>x.id));for(const x of local.memories)if(x&&x.id&&!ids.has(x.id)){M.push(x);ids.add(x.id)}sv("memories",M);loadMemories()}
