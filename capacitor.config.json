@@ -1,0 +1,2 @@
+{"appId":"com.aql.agent","appName":"عقل","webDir":"www",
+"plugins":{"CapacitorHttp":{"enabled":true}}}
