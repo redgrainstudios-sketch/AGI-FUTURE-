@@ -43,6 +43,7 @@ img.gen{width:100%;border-radius:12px;margin-top:10px}
  <div class="row"><button class="btn" id="sv">حفظ</button></div>
  <p class="mu">اتركه فارغاً أثناء استخدام التحليل المحلي على الهاتف. لاحقاً ضع عنوان الحاسوب الذي يشغّل محرك AGI Future على شبكتك الخاصة.</p></div></section>
 </main>
+<script src="command-analyzer.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const ld=(k,d)=>{try{const v=localStorage.getItem("ah_"+k);return v?JSON.parse(v):d}catch(e){return d}};
@@ -93,27 +94,19 @@ async function genImage(prompt){
  return j.image}
 const catalog=()=>S.map(s=>s.id+": "+s.name+" — "+s.ins).join("\n");
 
-function analyzeCommand(text){
- const q=text.trim(), low=q.toLowerCase();
- const rules=[
-  {id:"code",keys:["كود","برمج","برنامج","python","javascript","موقع","خطأ"],label:"برمجة وتطوير"},
-  {id:"apps",keys:["تطبيق","اندرويد","android","واجهة","شاشة","apk"],label:"تصميم تطبيق"},
-  {id:"img",keys:["صورة","ارسم","شعار","لوجو","image"],label:"تصميم بصري"},
-  {id:"vid",keys:["فيديو","مونتاج","مقطع","ريلز"],label:"إنتاج فيديو"},
-  {id:"res",keys:["ابحث","حلل","قارن","اشرح","مصادر","معلومات","خطة"],label:"بحث وتحليل"}
- ];
- const hits=rules.filter(r=>r.keys.some(k=>low.includes(k)));
- const ids=hits.length?hits.map(x=>x.id):["res"], chosen=S.filter(s=>ids.includes(s.id));
- const risks=[];
- if(/احذف|امسح|الغِ|شراء|ادفع|حوّل|انشر|ارسل|أرسل|كلمة مرور|password|مفتاح api/i.test(q))risks.push("قد يتضمن الأمر حذفاً أو إجراءً خارجياً أو بيانات حساسة؛ يلزم تأكيد صريح قبل التنفيذ.");
- if(/نفذ|شغل|ثبت|حمّل|تحميل|افتح ملف|عدّل النظام/i.test(q))risks.push("الأمر يطلب إجراءً تنفيذياً؛ حالياً نحلله فقط ولا ننفّذ أوامر نظام على الهاتف.");
- const steps=["فهم الطلب وتحديد النتيجة المطلوبة.","اختيار المهارات المناسبة: "+(chosen.map(s=>s.name).join("، ")||"تحليل عام")+".","تقسيم الطلب إلى مهام فرعية عند الحاجة.","تحديد المخرجات ومراجعة النتيجة.","طلب موافقتك قبل أي إجراء حساس."];
- return {category:hits.map(x=>x.label).join(" + ")||"طلب عام / يحتاج تصنيفاً أدق",chosen,steps,risks,complexity:q.length>240?"متوسط إلى مرتفع":q.length>80?"متوسط":"بسيط"};
-}
+function analyzeCommand(text){return window.AGICommandAnalyzer.analyze(text,S);}
 function showLocalPlan(q){
  const p=analyzeCommand(q),box=$("#planbody");box.textContent="";
  const add=(a,b)=>{const d=document.createElement("div");d.style.marginBottom="6px";const strong=document.createElement("b");strong.textContent=a+" ";const val=document.createElement("span");val.textContent=b;d.append(strong,val);box.append(d)};
- add("نوع الطلب:",p.category);add("التعقيد:",p.complexity);add("المهارات:",p.chosen.map(s=>s.icon+" "+s.name).join("، ")||"تحليل عام");
+ add("الهدف المستنتج:",p.goal);
+ add("نوع الطلب:",p.category+" ("+p.intent+")");
+ add("التعقيد:",p.complexity);
+ add("القيود:",p.constraints.join("، ")||"لم تُحدد قيود صريحة");
+ add("المخرجات المتوقعة:",p.expected_output);
+ add("المهارات:",p.chosen.map(s=>s.icon+" "+s.name).join("، ")||p.skills.join("، "));
+ add("مستوى الخطورة:",p.risk_level==="high"?"مرتفع":p.risk_level==="medium"?"متوسط":"منخفض");
+ if(p.missing_information.length)add("معلومات ناقصة:",p.missing_information.join("؛ "));
+ add("يتطلب موافقة قبل التنفيذ:",p.requires_confirmation?"نعم":"لا، لكن هذا التحليل لا ينفذ المهام");
  const title=document.createElement("b");title.textContent="خطة المعالجة:";box.append(title);
  p.steps.forEach((s,i)=>{const d=document.createElement("div");d.textContent=(i+1)+". "+s;box.append(d)});
  if(p.risks.length)add("تنبيه أمان:",p.risks.join(" "));
