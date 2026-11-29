@@ -82,6 +82,10 @@ class ChatRequest(BaseModel):
     skills: list[str] = Field(default_factory=list, max_length=12)
 
 
+class ImageRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=4000)
+
+
 class FeedbackRequest(BaseModel):
     conversation_id: str
     rating: int = Field(ge=-1, le=1)
@@ -168,6 +172,26 @@ async def chat(body: ChatRequest):
         save_message(conn, conversation_id, "assistant", answer)
         conn.execute("UPDATE conversations SET updated_at=? WHERE id=?", (now(), conversation_id))
     return {"conversation_id": conversation_id, "answer": answer}
+
+
+@app.post("/api/images")
+async def generate_image(body: ImageRequest):
+    key = os.getenv("OPENAI_API_KEY")
+    if not key:
+        raise HTTPException(503, "الخادم غير مضبوط: أضف OPENAI_API_KEY إلى بيئة التشغيل.")
+    model = os.getenv("OPENAI_IMAGE_MODEL", "gpt-image-1")
+    async with httpx.AsyncClient(timeout=120) as client:
+        response = await client.post(
+            "https://api.openai.com/v1/images/generations",
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+            json={"model": model, "prompt": body.prompt, "size": "1024x1024"},
+        )
+    if response.status_code >= 400:
+        raise HTTPException(502, "تعذّر على مزوّد الصور إكمال الطلب.")
+    data = response.json().get("data", [])
+    if not data or not data[0].get("b64_json"):
+        raise HTTPException(502, "لم يُرجع مزوّد الصور بيانات صورة قابلة للعرض.")
+    return {"image": "data:image/png;base64," + data[0]["b64_json"]}
 
 
 @app.post("/api/feedback")
