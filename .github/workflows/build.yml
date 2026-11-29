@@ -75,7 +75,7 @@ jobs:
           p = Path("android/app/build.gradle")
           s = p.read_text()
           if "signingConfigs {" not in s:
-              s = re.sub(r'(?m)^\\s*buildTypes\\s*\\{',
+              s = re.sub(r'(?m)^\s*buildTypes\s*\{',
                   '''    signingConfigs {
                   release {
                       storeFile file(System.getenv("AGI_KEYSTORE_PATH"))
@@ -86,12 +86,12 @@ jobs:
               }
 
               buildTypes {''', s, count=1)
-          match = re.search(r'(?s)(buildTypes\\s*\\{.*?release\\s*\\{)', s)
+          match = re.search(r'(?s)(buildTypes\s*\{.*?release\s*\{)', s)
           if not match:
               raise SystemExit("Could not locate release buildType in generated Gradle file")
           start = match.end()
           if "signingConfig signingConfigs.release" not in s[start:start+300]:
-              s = s[:start] + "\\n            signingConfig signingConfigs.release" + s[start:]
+              s = s[:start] + "\n            signingConfig signingConfigs.release" + s[start:]
           p.write_text(s)
           PY
 
