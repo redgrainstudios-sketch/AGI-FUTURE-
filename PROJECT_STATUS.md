@@ -63,4 +63,8 @@ Build AGI Future as a progressively more capable, measurable, tool-using AI syst
 - Branch creation succeeded.
 - Baseline files listed above were read in full.
 - No changes have been made to `main`.
-- Next work: implement and test the backend/provider boundary, then connect the existing UI through it.
+- Backend foundation added under `server/`: FastAPI provider adapter, SQLite conversations/feedback/memories, health endpoint, environment template, and setup guide.
+- API keys are read from server environment variables / local `.env`; `.env` and database files are ignored by Git.
+- Feedback is recorded for later evaluation and does not auto-edit skills or train weights.
+- Current backend is development-only: authentication and per-user authorization are still required before public deployment.
+- Next work: connect the web/Android UI to this API, then add authentication, per-user data isolation, semantic retrieval, and tests.
