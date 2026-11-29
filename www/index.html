@@ -54,6 +54,7 @@ const DEF=[
 {id:"vid",icon:"🎬",name:"المونتاج",ins:"ضع خطة مونتاج لقطة بلقطة: المدة، نوع اللقطة، الانتقال، الموسيقى، النص، الإيقاع، التصدير."},
 {id:"res",icon:"🔎",name:"البحث والتحليل",ins:"حلّل بخطوات منظمة، فرّق بين الحقائق والافتراضات، وقدّم خلاصة عملية."}];
 let S=ld("skills",DEF),L=ld("log",[]),C=ld("cfg",{api:""}),cur=null,draft=null,currentConversationId=null;
+if(C.api==="http://127.0.0.1:8000"||C.api==="http://localhost:8000"){C.api="";sv("cfg",C)}
 const log=t=>{L.unshift({t:new Date().toLocaleString("ar"),m:t});L=L.slice(0,60);sv("log",L);drawLog()};
 const persist=()=>{sv("skills",S);drawSkills()};
 const snap=s=>{s.hist=(s.hist||[]).concat(s.ins).slice(-5)};
