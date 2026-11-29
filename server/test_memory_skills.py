@@ -67,5 +67,38 @@ class MemoryAndSkillAPITests(unittest.TestCase):
         self.assertIn("غير موثوق", captured["system"])
 
 
+    def test_backup_export_and_merge_import(self):
+        memory = self.client.post("/api/memories", json={
+            "content": "portable memory", "tags": "migration"
+        }).json()
+        self.client.put("/api/skills/portable", json={
+            "id": "portable", "name": "Portable", "icon": "📦",
+            "instructions": "Keep data portable."
+        })
+        exported = self.client.get("/api/backup/export")
+        self.assertEqual(exported.status_code, 200)
+        package = exported.json()
+        self.assertEqual(package["format"], "agi-future-backup")
+        self.assertEqual(len(package["data"]["memories"]), 1)
+
+        # Importing the same package twice is safe and does not duplicate records.
+        first = self.client.post("/api/backup/import", json=package)
+        second = self.client.post("/api/backup/import", json=package)
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(len(self.client.get("/api/memories").json()["items"]), 1)
+        self.assertEqual(len(self.client.get("/api/skills").json()["items"]), 1)
+
+    def test_backup_rejects_modified_data(self):
+        package = self.client.get("/api/backup/export").json()
+        package["data"]["memories"].append({
+            "id": "tampered", "content": "changed", "tags": "",
+            "created_at": "now", "updated_at": "now"
+        })
+        response = self.client.post("/api/backup/import", json=package)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("سلامة", response.json()["detail"])
+
+
 if __name__ == "__main__":
     unittest.main()
