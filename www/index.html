@@ -78,8 +78,8 @@ const snap=s=>{s.hist=(s.hist||[]).concat(s.ins).slice(-5)};
 const btn=(t,f)=>{const b=document.createElement("button");b.className="btn s";b.textContent=t;b.onclick=f;return b};
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
  document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));
- ["task","skills","learn","log","set"].forEach(i=>$("#"+i).classList.toggle("hide",i!==b.dataset.t));
- if(b.dataset.t==="skills")drawSkills()});
+ ["task","skills","learn","log","memory","set"].forEach(i=>$("#"+i).classList.toggle("hide",i!==b.dataset.t));
+ if(b.dataset.t==="skills")drawSkills();if(b.dataset.t==="memory")loadMemories()});
 function drawSkills(){const box=$("#sklist");box.textContent="";
  S.forEach(s=>{const c=document.createElement("div");c.className="card sk";
  const i=document.createElement("div");i.className="ic";i.textContent=s.icon;
