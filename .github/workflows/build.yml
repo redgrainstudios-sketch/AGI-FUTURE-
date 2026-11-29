@@ -50,11 +50,10 @@ jobs:
         env:
           AGI_KEYSTORE_BASE64: ${{ secrets.AGI_KEYSTORE_BASE64 }}
           AGI_STORE_PASSWORD: ${{ secrets.AGI_STORE_PASSWORD }}
-          AGI_KEY_ALIAS: ${{ secrets.AGI_KEY_ALIAS }}
           AGI_KEY_PASSWORD: ${{ secrets.AGI_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -z "${AGI_KEYSTORE_BASE64//[$'\r\n ']/}" ] || [ -z "$AGI_STORE_PASSWORD" ] || [ -z "$AGI_KEY_ALIAS" ] || [ -z "$AGI_KEY_PASSWORD" ]; then
+          if [ -z "${AGI_KEYSTORE_BASE64//[$'\r\n ']/}" ] || [ -z "$AGI_STORE_PASSWORD" ] || [ -z "$AGI_KEY_PASSWORD" ]; then
             echo "One or more release signing secrets are empty; skipping signed release."
             echo "configured=false" >> "$GITHUB_OUTPUT"
             exit 0
@@ -70,7 +69,7 @@ jobs:
           {
             printf 'AGI_KEYSTORE_PATH=%s\n' "$RUNNER_TEMP/agi-future-release.jks"
             printf 'AGI_STORE_PASSWORD<<%s\n%s\n%s\n' "$delimiter" "$AGI_STORE_PASSWORD" "$delimiter"
-            printf 'AGI_KEY_ALIAS<<%s\n%s\n%s\n' "$delimiter" "$AGI_KEY_ALIAS" "$delimiter"
+            printf 'AGI_KEY_ALIAS=agifuture\n'
             printf 'AGI_KEY_PASSWORD<<%s\n%s\n%s\n' "$delimiter" "$AGI_KEY_PASSWORD" "$delimiter"
           } >> "$GITHUB_ENV"
           echo "configured=true" >> "$GITHUB_OUTPUT"
