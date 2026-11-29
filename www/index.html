@@ -54,7 +54,7 @@ const DEF=[
 {id:"img",icon:"🎨",name:"الصور والتصميم",ins:"حوّل الفكرة لوصف صورة احترافي مفصّل: الموضوع، الأسلوب، الإضاءة، التكوين، الألوان."},
 {id:"vid",icon:"🎬",name:"المونتاج",ins:"ضع خطة مونتاج لقطة بلقطة: المدة، نوع اللقطة، الانتقال، الموسيقى، النص، الإيقاع، التصدير."},
 {id:"res",icon:"🔎",name:"البحث والتحليل",ins:"حلّل بخطوات منظمة، فرّق بين الحقائق والافتراضات، وقدّم خلاصة عملية."}];
-let S=ld("skills",DEF),L=ld("log",[]),C=ld("cfg",{api:""}),cur=null,draft=null,currentConversationId=null;
+let S=ld("skills",DEF),L=ld("log",[]),M=ld("memories",[]),C=ld("cfg",{api:""}),cur=null,draft=null,currentConversationId=null;
 if(C.api==="http://127.0.0.1:8000"||C.api==="http://localhost:8000"){C.api="";sv("cfg",C)}
 const log=t=>{L.unshift({t:new Date().toLocaleString("ar"),m:t});L=L.slice(0,60);sv("log",L);drawLog()};
 const persist=()=>{sv("skills",S);drawSkills();syncSkills()};
@@ -68,12 +68,19 @@ async function syncSkills(){
   if(additions.length){S=S.concat(additions);sv("skills",S);drawSkills();}
  }catch(e){log("تعذرت مزامنة المهارات: "+e.message)}
 }
+async function syncMemories(){
+ if(!C.api)return;
+ try{const data=await apiFetch("/api/memories?limit=100"),remote=data.items||[],ids=new Set(remote.map(x=>x.id));
+  for(const m of M){if(String(m.id).startsWith("local-")){const saved=await apiFetch("/api/memories",{method:"POST",body:JSON.stringify({content:m.content,tags:m.tags||""})});m.id=saved.id;}}
+  const known=new Set(M.map(x=>x.id));M=M.concat(remote.filter(x=>!known.has(x.id)));sv("memories",M);
+ }catch(e){log("تأجلت مزامنة الذاكرة: "+e.message)}
+}
 async function loadMemories(){
  const box=$("#memlist");box.textContent="جارٍ تحميل الذاكرة…";
- try{const data=await apiFetch("/api/memories?limit=100");box.textContent="";
-  if(!data.items.length){box.textContent="لا توجد ذكريات محفوظة بعد.";return}
-  data.items.forEach(m=>{const card=document.createElement("div");card.className="log";const body=document.createElement("div");body.textContent=m.content;const tags=document.createElement("div");tags.className="mu";tags.textContent=m.tags||"بدون وسوم";const del=btn("حذف",async()=>{if(!confirm("حذف هذه الذاكرة؟"))return;try{await apiFetch("/api/memories/"+encodeURIComponent(m.id),{method:"DELETE"});loadMemories();log("حذف ذاكرة")}catch(e){alert(e.message)}});card.append(body,tags,del);box.append(card)});
- }catch(e){box.textContent="الذاكرة الدائمة تحتاج اتصالاً بخادم AGI Future من الإعدادات. "+e.message}
+ if(C.api)await syncMemories();
+ box.textContent="";
+ if(!M.length){box.textContent="لا توجد ذكريات محفوظة بعد. يمكنك حفظ أول ذكرى حتى دون اتصال بالخادم.";return}
+ M.forEach(m=>{const card=document.createElement("div");card.className="log";const body=document.createElement("div");body.textContent=m.content;const tags=document.createElement("div");tags.className="mu";tags.textContent=m.tags||"بدون وسوم";const del=btn("حذف",async()=>{if(!confirm("حذف هذه الذاكرة؟"))return;try{if(!String(m.id).startsWith("local-")&&C.api)await apiFetch("/api/memories/"+encodeURIComponent(m.id),{method:"DELETE"});M=M.filter(x=>x.id!==m.id);sv("memories",M);loadMemories();log("حذف ذاكرة")}catch(e){alert(e.message)}});card.append(body,tags,del);box.append(card)});
 }
 const snap=s=>{s.hist=(s.hist||[]).concat(s.ins).slice(-5)};
 const btn=(t,f)=>{const b=document.createElement("button");b.className="btn s";b.textContent=t;b.onclick=f;return b};
@@ -172,9 +179,9 @@ $("#lrn").onclick=async()=>{const t=$("#src").value.trim();if(!t)return;const b=
  const d=document.createElement("div");d.className="mu";d.textContent=draft.ins;
  const a=btn("احفظ",()=>{S.push({id:"u"+Date.now(),icon:draft.icon||"✨",name:draft.name,ins:draft.ins,ver:1});persist();log("مهارة جديدة: "+draft.name);p.classList.add("hide");$("#src").value=""});
  a.className="btn";a.style.marginTop="8px";p.append(n,d,a)}catch(e){alert("تعذّر: "+e.message)}b.disabled=false;b.textContent="اكتسب المهارة"};
-$("#memsave").onclick=async()=>{const content=$("#memcontent").value.trim(),tags=$("#memtags").value.trim();if(!content)return;const b=$("#memsave");b.disabled=true;try{await apiFetch("/api/memories",{method:"POST",body:JSON.stringify({content,tags})});$("#memcontent").value="";$("#memtags").value="";log("حُفظت ذاكرة جديدة");loadMemories()}catch(e){alert(e.message)}b.disabled=false};
+$("#memsave").onclick=async()=>{const content=$("#memcontent").value.trim(),tags=$("#memtags").value.trim();if(!content)return;const b=$("#memsave");b.disabled=true;const item={id:"local-"+Date.now(),content,tags};M.unshift(item);sv("memories",M);try{if(C.api){const saved=await apiFetch("/api/memories",{method:"POST",body:JSON.stringify({content,tags})});item.id=saved.id;sv("memories",M)}$("#memcontent").value="";$("#memtags").value="";log("حُفظت ذاكرة جديدة");loadMemories()}catch(e){log("حُفظت الذاكرة على الهاتف؛ ستتم مزامنتها لاحقاً: "+e.message);$("#memcontent").value="";$("#memtags").value="";loadMemories()}b.disabled=false};
 $("#memrefresh").onclick=loadMemories;
 $("#api").value=C.api||"";
-$("#sv").onclick=()=>{C={api:$("#api").value.trim().replace(/\/$/,"")};sv("cfg",C);syncSkills();alert("تم حفظ رابط الخادم")};
-drawSkills();drawLog();syncSkills();
+$("#sv").onclick=()=>{C={api:$("#api").value.trim().replace(/\/$/,"")};sv("cfg",C);syncSkills();syncMemories();alert("تم حفظ رابط الخادم")};
+drawSkills();drawLog();syncSkills();syncMemories();
 </script></body></html>
