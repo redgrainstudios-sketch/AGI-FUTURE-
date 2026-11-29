@@ -10,7 +10,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;ba
 body:after{content:"";position:fixed;width:260px;height:260px;border:1px solid rgba(54,228,255,.12);border-radius:50%;top:170px;left:-180px;box-shadow:0 0 0 32px rgba(54,228,255,.025),0 0 0 64px rgba(54,228,255,.02);pointer-events:none}
 header,.tabs,main{position:relative;z-index:1}
 header{padding:26px 18px 18px;max-width:760px;margin:auto}.brandline{display:flex;align-items:center;gap:13px}
-.brandmark{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,rgba(54,228,255,.2),rgba(155,124,255,.18));border:1px solid rgba(82,226,255,.55);box-shadow:0 0 25px rgba(54,228,255,.2);font-size:25px}
+.brandmark{width:54px;height:54px;border-radius:16px;overflow:hidden;border:1px solid rgba(82,226,255,.65);box-shadow:0 0 25px rgba(54,228,255,.28);background:#050914}.brandmark img{width:100%;height:100%;object-fit:cover;display:block}header:after{content:'';position:absolute;inset:4px 8px 0;background:url('assets/agi-future-brand.jpg') center 42%/cover no-repeat;opacity:.13;mask-image:linear-gradient(to bottom,black,transparent 90%);z-index:-1;pointer-events:none}
 h1{font-size:22px;letter-spacing:2.4px;margin:0;font-weight:800}.tagline{font-size:11px;color:var(--mu);letter-spacing:2px;text-transform:uppercase}
 .systemline{display:flex;align-items:center;gap:7px;color:#75f2c2;font-size:11px;margin-top:12px;letter-spacing:1px}
 .pulse{width:7px;height:7px;border-radius:50%;background:#56f0b2;box-shadow:0 0 12px #56f0b2;animation:pulse 1.8s infinite}
@@ -33,7 +33,7 @@ label{color:#b6d6ec;font-size:13px}#task> .card:first-child:before{content:"COMM
 @media(min-width:600px){header{padding-top:34px}.tabs{justify-content:center}.tabs button{max-width:125px}main{padding-top:22px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style></head><body>
-<header><div class="brandline"><div class="brandmark" aria-hidden="true">◈</div><div><h1>AGI FUTURE</h1><div class="tagline">PERSONAL INTELLIGENCE SYSTEM</div></div></div><div class="systemline"><span class="pulse"></span> CORE INTERFACE READY <span style="color:#66819d">·</span> OFFLINE ANALYSIS ENABLED</div></header>
+<header><div class="brandline"><div class="brandmark"><img src="assets/agi-future-brand.jpg" alt="AGI FUTURE"></div><div><h1>AGI FUTURE</h1><div class="tagline">PERSONAL INTELLIGENCE SYSTEM</div></div></div><div class="systemline"><span class="pulse"></span> CORE INTERFACE READY <span style="color:#66819d">·</span> OFFLINE ANALYSIS ENABLED</div></header>
 <div class="tabs"><button data-t="task" class="on">مهمة</button><button data-t="skills">مهارات</button><button data-t="learn">علّمه</button><button data-t="log">سجل</button><button data-t="memory">ذاكرة</button><button data-t="set">⚙️</button></div>
 <main>
 <section id="task">
