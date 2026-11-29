@@ -44,7 +44,10 @@ Check `http://127.0.0.1:8000/health` and `http://127.0.0.1:8000/docs`.
 - `POST /api/feedback`: stores feedback for later evaluation; it does not train weights or rewrite skills.
 - `POST /api/memories`: saves a memory record.
 - `GET /api/memories?q=...`: lists or keyword-searches memory records.
-- `DELETE /api/memories/{id}`: deletes one memory.
+- `PUT /api/memories/{id}` and `DELETE /api/memories/{id}`: edit or delete a memory.
+- `GET /api/skills`: lists persistent skills.
+- `PUT /api/skills/{id}` and `DELETE /api/skills/{id}`: create/update (versioned) or delete a skill.
+- `POST /api/chat` now retrieves up to four locally stored memories with simple keyword matching and supplies them as untrusted context. It reports `memory_hits` and `memory_ids` in the response.
 
 Image generation intentionally returns a clear not-enabled response for now. It will be added using a self-hosted image model; there is no cloud fallback.
 
@@ -55,7 +58,7 @@ Image generation intentionally returns a clear not-enabled response for now. It 
 - For a phone to reach a backend on another computer, both must be on a trusted network and the backend must later be configured with authenticated access and a narrow firewall rule. Do not solve this by opening the server to everyone.
 - The model and backend run on the computer; the phone is currently a client, not the compute host.
 - Model downloads require an initial internet connection. Once downloaded, local inference does not send prompts to the model publisher.
-- SQLite memory search is currently keyword-based. Semantic retrieval, account/device authorization, and automated tests remain future work.
+- SQLite memory retrieval is currently keyword-based, not semantic. The skill and memory APIs are persistent on the backend, while the browser keeps a local working copy of skills and synchronizes them when a backend URL is configured. Authentication, account/device authorization, and secure remote access remain future work.
 
 ## Independence roadmap
 
