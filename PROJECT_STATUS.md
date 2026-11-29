@@ -190,3 +190,11 @@ The user supplied the complete Arabic project charter (vision, agreements, learn
 - Commits: UI `974baa0a6bfb06927422b6e9755e4af13879743c`; Capacitor app name `3474edac5ba07ff68f61a5e3db683ac5c371e68e`.
 - APK build is automatically triggered by the feature-branch push workflow. Do not claim the new build or device runtime test succeeded until the workflow result and installation are checked.
 - Main remains unchanged; no merge performed.
+
+
+## English AGI Future artwork integration — 2026-11-29
+- Created an English-labeled version of the supplied futuristic AGI infographic and added it to `www/assets/agi-future-brand.jpg`.
+- Replaced the temporary geometric header mark with the artwork and applied a subtle artwork-backed header treatment.
+- Updated the Android build workflow to copy the artwork into generated Android resources and define adaptive launcher icons for Android 8.0+; legacy launcher fallback remains the Capacitor-generated icon.
+- Commit: `b367b9481f6abb1b6262d45f1f257f04005e543c` on `agi-future-evolution` only. Main remains unchanged.
+- New APK workflow is triggered by the feature-branch push. Verify workflow completion and artifact before telling the user the new APK is ready. Android device installation/runtime is still unverified.
