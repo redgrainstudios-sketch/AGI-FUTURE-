@@ -8,13 +8,12 @@ from typing import Optional
 
 import httpx
 from dotenv import load_dotenv
-
-load_dotenv(ROOT / ".env")
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parent
+load_dotenv(ROOT / ".env")
 DB_PATH = Path(os.getenv("AGI_DB_PATH", str(ROOT / "agi_future.db")))
 PROVIDER = os.getenv("AI_PROVIDER", "anthropic").lower()
 ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-3-5-sonnet-latest")
