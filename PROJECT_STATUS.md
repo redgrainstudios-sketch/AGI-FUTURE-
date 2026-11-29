@@ -172,3 +172,9 @@ The user supplied the complete Arabic project charter (vision, agreements, learn
 - GitHub Actions backend suite completed successfully on commit `28268c3239f1933e2183fb82355d7f5c05327d8b`: 3 tests passed (memory CRUD, skill versioning/deletion, and memory context retrieval).
 - The same validation pass exposed three pre-existing command-analyzer classification mismatches (research requests were being classified as multi-intent, and study planning was being classified as research). The analyzer was adjusted to prioritize explicit research verbs and no longer treat the broad word "study" as a research intent trigger. A new CI run is pending for that correction.
 - Android APK build is still running in GitHub Actions; no successful APK build has been confirmed yet.
+
+
+### Android offline memory refinement
+- The Memory tab now saves to phone-local storage first, so users can create, list, and delete memories without a configured backend.
+- When a backend URL is configured, locally created memories are synchronized to the SQLite memory API; the backend can then retrieve relevant memories during local-model chat.
+- This keeps the Android-first experience useful before the owner has a separate computer/server available. Local browser storage is device-specific and can be cleared by the OS/app; it is not a substitute for backup/export.
