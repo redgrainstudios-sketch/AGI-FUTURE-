@@ -7,6 +7,9 @@ from pathlib import Path
 from typing import Optional
 
 import httpx
+from dotenv import load_dotenv
+
+load_dotenv(ROOT / ".env")
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
