@@ -2,6 +2,8 @@ import os
 import re
 import sqlite3
 import uuid
+import json
+import hashlib
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -9,7 +11,7 @@ from typing import Optional
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Body
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -274,3 +276,83 @@ def delete_skill(skill_id: str):
         if result.rowcount == 0:
             raise HTTPException(404, "المهارة غير موجودة.")
     return {"deleted": True}
+
+
+def backup_checksum(data):
+    canonical = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+@app.get("/api/backup/export")
+def export_backup():
+    """Export portable user data. Secrets and runtime configuration are deliberately excluded."""
+    with db() as conn:
+        tables = {}
+        for table, order in (
+            ("conversations", "created_at, id"),
+            ("messages", "id"),
+            ("feedback", "id"),
+            ("memories", "updated_at, id"),
+            ("skills", "id"),
+        ):
+            rows = conn.execute(f"SELECT * FROM {table} ORDER BY {order}").fetchall()
+            tables[table] = [dict(row) for row in rows]
+    envelope = {"format": "agi-future-backup", "schema_version": 1, "exported_at": now(), "data": tables}
+    envelope["checksum_sha256"] = backup_checksum(tables)
+    return envelope
+
+
+@app.post("/api/backup/import")
+def import_backup(payload: dict = Body(...)):
+    """Idempotently merge a validated backup; never deletes or overwrites current records."""
+    if payload.get("format") != "agi-future-backup" or payload.get("schema_version") != 1:
+        raise HTTPException(400, "صيغة النسخة الاحتياطية أو إصدارها غير مدعوم.")
+    data = payload.get("data")
+    expected_tables = {"conversations", "messages", "feedback", "memories", "skills"}
+    if not isinstance(data, dict) or set(data) != expected_tables or any(not isinstance(data[name], list) for name in expected_tables):
+        raise HTTPException(400, "بيانات النسخة الاحتياطية غير مكتملة.")
+    if sum(len(data[name]) for name in expected_tables) > 20000:
+        raise HTTPException(413, "النسخة كبيرة جداً للاستيراد في عملية واحدة.")
+    if payload.get("checksum_sha256") != backup_checksum(data):
+        raise HTTPException(400, "فشل التحقق من سلامة النسخة الاحتياطية.")
+    limits = {"conversations": 10000, "messages": 50000, "feedback": 20000, "memories": 10000, "skills": 2000}
+    required = {
+        "conversations": {"id", "created_at", "updated_at"},
+        "messages": {"id", "conversation_id", "role", "content", "created_at"},
+        "feedback": {"id", "conversation_id", "rating", "note", "created_at"},
+        "memories": {"id", "content", "tags", "created_at", "updated_at"},
+        "skills": {"id", "name", "icon", "instructions", "version", "created_at", "updated_at"},
+    }
+    for table, rows in data.items():
+        if len(rows) > limits[table]:
+            raise HTTPException(413, f"عدد السجلات كبير في {table}.")
+        for row in rows:
+            if not isinstance(row, dict) or not required[table].issubset(row):
+                raise HTTPException(400, f"سجل غير صالح في {table}.")
+            if any(not isinstance(row[key], (str, int)) for key in required[table]):
+                raise HTTPException(400, f"نوع حقل غير صالح في {table}.")
+    counts = {}
+    with db() as conn:
+        for row in data["conversations"]:
+            conn.execute("INSERT OR IGNORE INTO conversations(id,created_at,updated_at) VALUES(?,?,?)",
+                         (row["id"], row["created_at"], row["updated_at"]))
+        for row in data["messages"]:
+            if row["role"] not in ("user", "assistant"):
+                raise HTTPException(400, "دور رسالة غير صالح.")
+            conn.execute("INSERT OR IGNORE INTO messages(id,conversation_id,role,content,created_at) VALUES(?,?,?,?,?)",
+                         (row["id"], row["conversation_id"], row["role"], row["content"], row["created_at"]))
+        for row in data["feedback"]:
+            if row["rating"] not in (-1, 1):
+                raise HTTPException(400, "تقييم غير صالح.")
+            conn.execute("INSERT OR IGNORE INTO feedback(id,conversation_id,rating,note,created_at) VALUES(?,?,?,?,?)",
+                         (row["id"], row["conversation_id"], row["rating"], row["note"], row["created_at"]))
+        for row in data["memories"]:
+            conn.execute("INSERT OR IGNORE INTO memories(id,content,tags,created_at,updated_at) VALUES(?,?,?,?,?)",
+                         (row["id"], row["content"], row["tags"], row["created_at"], row["updated_at"]))
+        for row in data["skills"]:
+            conn.execute("INSERT OR IGNORE INTO skills(id,name,icon,instructions,version,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
+                         (row["id"], row["name"], row["icon"], row["instructions"], row["version"], row["created_at"], row["updated_at"]))
+        for table in expected_tables:
+            counts[table] = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+    return {"imported": True, "mode": "merge-only", "counts": counts,
+            "message": "تم دمج السجلات الجديدة فقط؛ لم يتم حذف أو استبدال أي بيانات موجودة."}
