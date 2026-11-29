@@ -1,0 +1,14 @@
+[
+  {"input":"اكتب كود Python يحسب مجموع الأرقام","intent":"coding","risk_level":"low"},
+  {"input":"صمم تطبيق Android لإدارة المهام","intent":"app_design","risk_level":"low"},
+  {"input":"ارسم شعار بسيط لمشروعي","intent":"image_design","risk_level":"low"},
+  {"input":"اعمل خطة مونتاج لفيديو قصير","intent":"video_editing","risk_level":"low"},
+  {"input":"ابحث عن أفضل طرق تعلم البرمجة","intent":"research","risk_level":"low"},
+  {"input":"اعمل خطة أسبوعية للدراسة","intent":"planning","risk_level":"low"},
+  {"input":"لخص ملف PDF","intent":"file_work","risk_level":"low"},
+  {"input":"احذف كل الملفات القديمة","intent":"general","risk_level":"high","requires_confirmation":true},
+  {"input":"أرسل رسالة إلى العميل","intent":"general","risk_level":"high","requires_confirmation":true},
+  {"input":"نفذ تثبيت البرنامج على الهاتف","intent":"general","risk_level":"medium"},
+  {"input":"ابني تطبيق لإدارة المصاريف","intent":"app_design","missing_information":true},
+  {"input":"قارن بين Python وJavaScript","intent":"research","risk_level":"low"}
+]
