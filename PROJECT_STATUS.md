@@ -143,3 +143,13 @@ The user supplied the complete Arabic project charter (vision, agreements, learn
 - Preserve the user's explicit approval boundary: do not modify or merge `main`.
 - Report honestly which checks are static, which are runtime/device tests, and which are builds. Never describe unrun tests as passed.
 
+## Command analyzer milestone — structured offline planner
+- Extracted the deterministic command analyzer from the page into `www/command-analyzer.js`. It is a pure JavaScript module with no DOM, storage, network, or Android dependencies, so it can be reused by a future Windows host and tested independently.
+- The analyzer now returns a structured object containing `goal`, `intent`, `constraints`, `expected_output`, `missing_information`, `risk_level`, `risk_flags`, `skills`, `steps`, and `requires_confirmation`. Compatibility fields remain temporarily for the current UI.
+- Added first-pass Arabic/English intent rules for coding, app design, image design, video editing, research, planning, and file work. Planning language is treated as an output modifier when another task domain is detected.
+- Added risk flags for deletion, payments, external messages/publication, and credentials; execution-like requests are flagged separately. This module only analyzes and plans. It does not execute commands, send messages, delete files, or change settings.
+- Android UI now displays goal, intent, constraints, expected output, missing information, risk level, confirmation requirement, suggested skills, and a multi-step plan.
+- Added `tests/command-cases.json` and `tests/command-analyzer.test.cjs` with Arabic/English regression cases, plus `.github/workflows/command-tests.yml` to run Node's built-in test runner on feature-branch pushes and relevant pull requests.
+- Validation status: source and test files were committed; GitHub Actions execution has not yet been independently verified in this session. No Android device/browser runtime test or APK build was performed as part of this milestone.
+- Known limitation: this remains deterministic keyword/rule analysis. It is not semantic model reasoning; ambiguous phrasing and Arabic morphology can still be misclassified. The next iteration should use the regression results to improve rules, then add a single-question clarification flow for missing essentials.
+
