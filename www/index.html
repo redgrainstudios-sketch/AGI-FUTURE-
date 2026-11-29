@@ -39,12 +39,9 @@ img.gen{width:100%;border-radius:12px;margin-top:10px}
  <textarea id="src"></textarea><div class="row"><button class="btn" id="lrn">اكتسب المهارة</button></div><div id="prev" class="hide" style="margin-top:12px"></div></div></section>
 <section id="log" class="hide"><div class="card" id="loglist"></div></section>
 <section id="set" class="hide"><div class="card">
- <label>مفتاح Claude API<input id="ck" type="password" placeholder="sk-ant-..."></label>
- <label>نموذج Claude<input id="cm"></label>
- <label>مفتاح OpenAI<input id="ok" type="password" placeholder="sk-..."></label>
- <label>نموذج الصور<input id="om"></label>
+ <label>رابط خادم AGI Future API<input id="api" type="url" placeholder="https://your-server.example.com"></label>
  <div class="row"><button class="btn" id="sv">حفظ</button></div>
- <p class="mu">المفاتيح بتنحفظ على جوالك فقط.</p></div></section>
+ <p class="mu">ضع رابط الخادم الذي يستضيف Backend. مفاتيح Claude وOpenAI يجب أن تبقى على الخادم، ولا تضعها هنا أو داخل التطبيق.</p></div></section>
 </main>
 <script>
 const $=s=>document.querySelector(s);
@@ -56,7 +53,7 @@ const DEF=[
 {id:"img",icon:"🎨",name:"الصور والتصميم",ins:"حوّل الفكرة لوصف صورة احترافي مفصّل: الموضوع، الأسلوب، الإضاءة، التكوين، الألوان."},
 {id:"vid",icon:"🎬",name:"المونتاج",ins:"ضع خطة مونتاج لقطة بلقطة: المدة، نوع اللقطة، الانتقال، الموسيقى، النص، الإيقاع، التصدير."},
 {id:"res",icon:"🔎",name:"البحث والتحليل",ins:"حلّل بخطوات منظمة، فرّق بين الحقائق والافتراضات، وقدّم خلاصة عملية."}];
-let S=ld("skills",DEF),L=ld("log",[]),C=ld("cfg",{cm:"claude-sonnet-5-5",om:"gpt-image-1"}),cur=null,draft=null;
+let S=ld("skills",DEF),L=ld("log",[]),C=ld("cfg",{api:"http://127.0.0.1:8000"}),cur=null,draft=null;
 const log=t=>{L.unshift({t:new Date().toLocaleString("ar"),m:t});L=L.slice(0,60);sv("log",L);drawLog()};
 const persist=()=>{sv("skills",S);drawSkills()};
 const snap=s=>{s.hist=(s.hist||[]).concat(s.ins).slice(-5)};
@@ -79,18 +76,20 @@ function drawSkills(){const box=$("#sklist");box.textContent="";
 function drawLog(){const b=$("#loglist");b.textContent="";if(!L.length){b.textContent="لا نشاط بعد.";return}
  L.forEach(x=>{const d=document.createElement("div");d.className="log";d.textContent=x.t+" — "+x.m;b.append(d)})}
 async function claude(prompt,max){
- if(!C.ck)throw new Error("أدخل مفتاح Claude من ⚙️");
- const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":C.ck,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
- body:JSON.stringify({model:C.cm||"claude-sonnet-5-5",max_tokens:max||3000,messages:[{role:"user",content:prompt}]})});
- const j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||r.status);
- return j.content.filter(x=>x.type==="text").map(x=>x.text).join("")}
+ const base=(C.api||"").trim().replace(/\/$/,"");
+ if(!base)throw new Error("أدخل رابط خادم AGI Future API من الإعدادات.");
+ const r=await fetch(base+"/api/chat",{method:"POST",headers:{"content-type":"application/json"},
+ body:JSON.stringify({message:prompt})});
+ const j=await r.json();if(!r.ok)throw new Error(j.detail||"تعذّر الاتصال بالخادم ("+r.status+")");
+ return j.answer||""}
 async function cjson(p){const t=await claude(p,1500);const m=t.match(/\{[\s\S]*\}/);if(!m)throw new Error("رد غير صالح");return JSON.parse(m[0])}
 async function genImage(prompt){
- if(!C.ok)throw new Error("أدخل مفتاح OpenAI من ⚙️");
- const r=await fetch("https://api.openai.com/v1/images/generations",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+C.ok},
- body:JSON.stringify({model:C.om||"gpt-image-1",prompt,size:"1024x1024"})});
- const j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||r.status);
- const d=j.data[0];return d.b64_json?"data:image/png;base64,"+d.b64_json:d.url}
+ const base=(C.api||"").trim().replace(/\/$/,"");
+ if(!base)throw new Error("أدخل رابط خادم AGI Future API من الإعدادات.");
+ const r=await fetch(base+"/api/images",{method:"POST",headers:{"content-type":"application/json"},
+ body:JSON.stringify({prompt})});
+ const j=await r.json();if(!r.ok)throw new Error(j.detail||"تعذّر توليد الصورة ("+r.status+")");
+ return j.image}
 const catalog=()=>S.map(s=>s.id+": "+s.name+" — "+s.ins).join("\n");
 $("#go").onclick=async()=>{const q=$("#q").value.trim();if(!q)return;const go=$("#go");go.disabled=true;
  $("#res").classList.remove("hide");$("#fb").classList.add("hide");$("#used").textContent="";$("#imgs").textContent="";$("#ans").textContent="يفكّر…";
@@ -116,7 +115,7 @@ $("#lrn").onclick=async()=>{const t=$("#src").value.trim();if(!t)return;const b=
  const d=document.createElement("div");d.className="mu";d.textContent=draft.ins;
  const a=btn("احفظ",()=>{S.push({id:"u"+Date.now(),icon:draft.icon||"✨",name:draft.name,ins:draft.ins,ver:1});persist();log("مهارة جديدة: "+draft.name);p.classList.add("hide");$("#src").value=""});
  a.className="btn";a.style.marginTop="8px";p.append(n,d,a)}catch(e){alert("تعذّر: "+e.message)}b.disabled=false;b.textContent="اكتسب المهارة"};
-$("#ck").value=C.ck||"";$("#cm").value=C.cm||"";$("#ok").value=C.ok||"";$("#om").value=C.om||"";
-$("#sv").onclick=()=>{C={ck:$("#ck").value.trim(),cm:$("#cm").value.trim(),ok:$("#ok").value.trim(),om:$("#om").value.trim()};sv("cfg",C);alert("تم الحفظ")};
+$("#api").value=C.api||"http://127.0.0.1:8000";
+$("#sv").onclick=()=>{C={api:$("#api").value.trim().replace(/\/$/,"")};sv("cfg",C);alert("تم حفظ رابط الخادم")};
 drawSkills();drawLog();
 </script></body></html>
