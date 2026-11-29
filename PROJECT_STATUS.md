@@ -180,3 +180,13 @@ The user supplied the complete Arabic project charter (vision, agreements, learn
 - This keeps the Android-first experience useful before the owner has a separate computer/server available. Local browser storage is device-specific and can be cleared by the OS/app; it is not a substitute for backup/export.
 
 - The active skill instructions selected by the command analyzer are now sent in the dedicated `skills` field of `POST /api/chat`, then injected by the backend as bounded task context (not as executable code).
+
+
+## AGI Future identity and futuristic UI milestone — 2026-11-29
+- Updated the Android display name in Capacitor configuration to `AGI FUTURE`; preserved the existing application ID `com.aql.agent` to avoid an unnecessary package-identity change.
+- Reworked the existing Arabic RTL interface styling into a dark futuristic HUD: neon cyan/violet accents, subtle grid/radial background, glass-like cards, responsive navigation, focus states, and reduced-motion support.
+- Preserved the existing task analysis, skills, learning, activity log, memory, and settings sections and their JavaScript handlers.
+- The prior custom icon artwork is not present in the repository branch inspected for this milestone. The header currently uses a temporary geometric mark; replace it and add Android launcher icon assets after the user supplies the exact artwork or approves a newly generated replacement.
+- Commits: UI `974baa0a6bfb06927422b6e9755e4af13879743c`; Capacitor app name `3474edac5ba07ff68f61a5e3db683ac5c371e68e`.
+- APK build is automatically triggered by the feature-branch push workflow. Do not claim the new build or device runtime test succeeded until the workflow result and installation are checked.
+- Main remains unchanged; no merge performed.
