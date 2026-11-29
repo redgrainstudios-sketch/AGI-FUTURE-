@@ -1,12 +1,25 @@
-# AGI Future API
+# AGI Future — Local AI Backend
 
-Backend foundation for the AGI Future evolution branch.
+The chat engine is local Ollama. The application does not send chat messages to Claude, OpenAI, or another hosted model provider.
 
-## Run locally
+## Requirements
 
-1. Use Python 3.11 or newer.
-2. Create and activate a virtual environment.
-3. Install dependencies:
+- Python 3.11+
+- Ollama installed on the computer that runs the backend
+- A downloaded Ollama model (default: `qwen2.5:3b`)
+
+## Start the local model
+
+Install Ollama from its official website, then run:
+
+```bash
+ollama pull qwen2.5:3b
+ollama run qwen2.5:3b
+```
+
+Keep Ollama running while using AGI Future.
+
+## Start the backend
 
 ```bash
 cd server
@@ -16,38 +29,40 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-4. Copy `.env.example` to `.env` and set a provider API key in your local environment. Do not commit `.env`.
-5. Start the API:
+Copy `.env.example` to `.env` if you want to change the model or local paths. No Claude/OpenAI API key is needed.
 
 ```bash
 uvicorn app:app --reload --host 127.0.0.1 --port 8000
 ```
 
-6. Open `http://127.0.0.1:8000/health` and `http://127.0.0.1:8000/docs`.
+Check `http://127.0.0.1:8000/health` and `http://127.0.0.1:8000/docs`.
 
 ## API endpoints
 
-- `GET /health`: liveness check.
-- `POST /api/chat`: sends a chat message through the server-configured provider and persists conversation messages in SQLite.
-- `POST /api/images`: generates an image through the server-held OpenAI key.\n- `POST /api/feedback`: stores a 👍/👎 rating and optional note. It deliberately does not mutate prompts or model weights.
-- `POST /api/memories`: stores a user-provided memory.
-- `GET /api/memories?q=...`: lists memories or performs simple keyword matching.
+- `GET /health`: backend and local engine status.
+- `POST /api/chat`: local-model chat and conversation persistence.
+- `POST /api/feedback`: stores feedback for later evaluation; it does not train weights or rewrite skills.
+- `POST /api/memories`: saves a memory record.
+- `GET /api/memories?q=...`: lists or keyword-searches memory records.
 - `DELETE /api/memories/{id}`: deletes one memory.
 
-Example chat request:
+Image generation intentionally returns a clear not-enabled response for now. It will be added using a self-hosted image model; there is no cloud fallback.
 
-```json
-{
-  "message": "اشرح لي كيف أبدأ",
-  "skills": ["اكتب شرحاً واضحاً خطوة بخطوة."]
-}
-```
+## Private-use safety
 
-## Important current limitations
+- Keep the backend bound to localhost while authentication and device authorization are not implemented.
+- Do not expose port 8000 to the public internet.
+- For a phone to reach a backend on another computer, both must be on a trusted network and the backend must later be configured with authenticated access and a narrow firewall rule. Do not solve this by opening the server to everyone.
+- The model and backend run on the computer; the phone is currently a client, not the compute host.
+- Model downloads require an initial internet connection. Once downloaded, local inference does not send prompts to the model publisher.
+- SQLite memory search is currently keyword-based. Semantic retrieval, account/device authorization, and automated tests remain future work.
 
-- This is a development foundation, not a production-ready public service.
-- Authentication and per-user authorization are not implemented yet. Do not expose this API publicly until they are added.
-- SQLite memory search is keyword-based, not vector/semantic retrieval.
-- Provider credentials belong only in server environment variables or a secret manager.
-- The current web UI calls `/api/chat` and `/api/images` through the configured backend URL; it no longer sends provider keys from the browser.\n- The UI sends feedback to `/api/feedback`; feedback is stored, not used for automatic prompt mutation.\n- The API URL must be reachable from the device. For Android, `127.0.0.1` points to the phone itself, so configure a reachable HTTPS server URL.
-- Feedback is stored for later evaluation; it does not automatically train a model or change skills.
+## Independence roadmap
+
+1. Local open-weight language model (current step).
+2. Durable private memory and retrieval.
+3. Permissioned tools and interactive task execution.
+4. Evaluation, versioning, and safe rollback for behavioral improvements.
+5. Optional local LoRA/QLoRA training using curated data and explicit approval.
+6. Self-hosted image generation and other local specialist models.
+7. Move from GitHub-assisted development to an in-app update/extension system with signed packages, backups, and rollback. Never let generated code silently overwrite the running core.
