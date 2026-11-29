@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, agi-future-evolution]
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,6 +16,7 @@ jobs:
       - run: npm install
       - run: npx cap add android
       - run: npx cap sync android
+
       - name: Apply AGI Future launcher icon
         shell: bash
         run: |
@@ -31,9 +33,76 @@ jobs:
           cat > android/app/src/main/res/values/agi_future_colors.xml <<'EOF'
           <resources><color name="agi_future_icon_background">#050914</color></resources>
           EOF
-          sed -i 's/android:icon="@mipmap\/ic_launcher"/android:icon="@mipmap\/ic_launcher"/' android/app/src/main/AndroidManifest.xml
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
-      - uses: actions/upload-artifact@v4
+
+      - name: Build debug APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
         with:
-          name: aql-apk
+          name: agi-future-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Configure release signing
+        id: release_signing
+        shell: bash
+        env:
+          AGI_KEYSTORE_BASE64: ${{ secrets.AGI_KEYSTORE_BASE64 }}
+          AGI_STORE_PASSWORD: ${{ secrets.AGI_STORE_PASSWORD }}
+          AGI_KEY_ALIAS: ${{ secrets.AGI_KEY_ALIAS }}
+          AGI_KEY_PASSWORD: ${{ secrets.AGI_KEY_PASSWORD }}
+        run: |
+          if [ -z "$AGI_KEYSTORE_BASE64" ] || [ -z "$AGI_STORE_PASSWORD" ] || [ -z "$AGI_KEY_ALIAS" ] || [ -z "$AGI_KEY_PASSWORD" ]; then
+            echo "Release signing secrets are not configured; skipping signed release."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$AGI_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/agi-future-release.jks"
+          echo "AGI_KEYSTORE_PATH=$RUNNER_TEMP/agi-future-release.jks" >> "$GITHUB_ENV"
+          echo "AGI_STORE_PASSWORD=$AGI_STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "AGI_KEY_ALIAS=$AGI_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "AGI_KEY_PASSWORD=$AGI_KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Apply release signing configuration
+        if: steps.release_signing.outputs.configured == 'true'
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          if "signingConfigs {" not in s:
+              s = re.sub(r'(?m)^\\s*buildTypes\\s*\\{',
+                  '''    signingConfigs {
+                  release {
+                      storeFile file(System.getenv("AGI_KEYSTORE_PATH"))
+                      storePassword System.getenv("AGI_STORE_PASSWORD")
+                      keyAlias System.getenv("AGI_KEY_ALIAS")
+                      keyPassword System.getenv("AGI_KEY_PASSWORD")
+                  }
+              }
+
+              buildTypes {''', s, count=1)
+          match = re.search(r'(?s)(buildTypes\\s*\\{.*?release\\s*\\{)', s)
+          if not match:
+              raise SystemExit("Could not locate release buildType in generated Gradle file")
+          start = match.end()
+          if "signingConfig signingConfigs.release" not in s[start:start+300]:
+              s = s[:start] + "\\n            signingConfig signingConfigs.release" + s[start:]
+          p.write_text(s)
+          PY
+
+      - name: Build signed release APK
+        if: steps.release_signing.outputs.configured == 'true'
+        run: cd android && ./gradlew assembleRelease
+
+      - name: Upload signed release APK
+        if: steps.release_signing.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: agi-future-release-signed-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
