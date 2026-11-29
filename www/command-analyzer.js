@@ -14,7 +14,7 @@
     { intent: "app_design", label: "تصميم تطبيق", skill: "apps", keys: ["تطبيق","اندرويد","android","واجهة","شاشة","apk","ios","موبايل"] },
     { intent: "image_design", label: "تصميم بصري", skill: "img", keys: ["صورة","ارسم","رسم","شعار","لوجو","تصميم بصري","image","illustration"] },
     { intent: "video_editing", label: "إنتاج فيديو", skill: "vid", keys: ["فيديو","مونتاج","مقطع","ريلز","reels","video","تحرير فيديو"] },
-    { intent: "research", label: "بحث وتحليل", skill: "res", keys: ["ابحث","بحث","حلل","حلّل","قارن","اشرح","مصادر","معلومات","دراسة","research","analysis"] },
+    { intent: "research", label: "بحث وتحليل", skill: "res", keys: ["ابحث","بحث","حلل","حلّل","قارن","اشرح","مصادر","معلومات","research","analysis"] },
     { intent: "planning", label: "تخطيط", skill: "res", keys: ["خطة","خطط","جدول","رتب","نظم","نظّم","خطوات","roadmap","plan"] },
     { intent: "file_work", label: "التعامل مع الملفات", skill: "res", keys: ["ملف","pdf","word","excel","وثيقة","مستند","اقرأ الملف","لخص الملف","لخّص الملف"] }
   ];
@@ -34,6 +34,10 @@
     const q = raw.toLowerCase();
     const skillsList = Array.isArray(availableSkills) ? availableSkills : [];
     let matches = RULES.filter(rule => includesAny(q, rule.keys));
+    // Research verbs describe what the user wants done; topic words such as Python
+    // or "programming" should not turn a research request into a coding task.
+    const researchRequest = includesAny(q, ["ابحث","بحث","قارن","مقارنة","اشرح","فسر","وضّح","وضح","حلل","حلّل","مصادر","research","analysis","compare","explain"]);
+    if (researchRequest) matches = matches.filter(x => x.intent !== "coding");
     // Planning words usually describe the requested output, not a second domain.
     if (matches.some(x => x.intent !== "planning")) matches = matches.filter(x => x.intent !== "planning");
     const intents = [...new Set(matches.map(x => x.intent))];
