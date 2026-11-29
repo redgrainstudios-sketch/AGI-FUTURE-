@@ -24,7 +24,7 @@ img.gen{width:100%;border-radius:12px;margin-top:10px}
 .log{border-top:1px solid var(--bd);padding:8px 0;font-size:14px}
 </style></head><body>
 <h1>🧠 عقل</h1>
-<div class="tabs"><button data-t="task" class="on">مهمة</button><button data-t="skills">مهارات</button><button data-t="learn">علّمه</button><button data-t="log">سجل</button><button data-t="set">⚙️</button></div>
+<div class="tabs"><button data-t="task" class="on">مهمة</button><button data-t="skills">مهارات</button><button data-t="learn">علّمه</button><button data-t="log">سجل</button><button data-t="memory">ذاكرة</button><button data-t="set">⚙️</button></div>
 <main>
 <section id="task">
  <div class="card"><textarea id="q" placeholder="شو بدك ينفّذ؟ (كود، تطبيق، صورة، خطة مونتاج…)"></textarea>
@@ -38,7 +38,7 @@ img.gen{width:100%;border-radius:12px;margin-top:10px}
 <section id="learn" class="hide"><div class="card"><p class="mu" style="margin-top:0">الصق أي شرح أو طريقة وبيتحول لمهارة.</p>
  <textarea id="src"></textarea><div class="row"><button class="btn" id="lrn">اكتسب المهارة</button></div><div id="prev" class="hide" style="margin-top:12px"></div></div></section>
 <section id="log" class="hide"><div class="card" id="loglist"></div></section>
-<section id="set" class="hide"><div class="card">
+<section id="memory" class="hide"><div class="card"><b>الذاكرة الدائمة</b><p class="mu">احفظ معلومات تختارها أنت. عند الاتصال بالخادم، يسترجع AGI Future الذكريات المرتبطة بطلبك. لا تُستخدم الذاكرة كأوامر تنفيذ.</p><textarea id="memcontent" placeholder="اكتب معلومة تريد من AGI Future تذكّرها…"></textarea><input id="memtags" placeholder="وسوم اختيارية، مثل: تفضيلات، مشروع"><div class="row"><button class="btn" id="memsave">احفظ بالذاكرة</button><button class="btn s" id="memrefresh">تحديث القائمة</button></div><div id="memlist" style="margin-top:12px"></div></div></section>\n<section id="set" class="hide"><div class="card">
  <label>عنوان محرك AGI Future المحلي<input id="api" type="url" placeholder="https://your-server.example.com"></label>
  <div class="row"><button class="btn" id="sv">حفظ</button></div>
  <p class="mu">اتركه فارغاً أثناء استخدام التحليل المحلي على الهاتف. لاحقاً ضع عنوان الحاسوب الذي يشغّل محرك AGI Future على شبكتك الخاصة.</p></div></section>
@@ -57,7 +57,23 @@ const DEF=[
 let S=ld("skills",DEF),L=ld("log",[]),C=ld("cfg",{api:""}),cur=null,draft=null,currentConversationId=null;
 if(C.api==="http://127.0.0.1:8000"||C.api==="http://localhost:8000"){C.api="";sv("cfg",C)}
 const log=t=>{L.unshift({t:new Date().toLocaleString("ar"),m:t});L=L.slice(0,60);sv("log",L);drawLog()};
-const persist=()=>{sv("skills",S);drawSkills()};
+const persist=()=>{sv("skills",S);drawSkills();syncSkills()};
+async function apiFetch(path,options={}){const base=(C.api||"").trim().replace(/\/$/,"");if(!base)throw new Error("اربط خادم AGI Future أولاً من الإعدادات.");const r=await fetch(base+path,{headers:{"content-type":"application/json",...(options.headers||{})},...options});const j=await r.json();if(!r.ok)throw new Error(j.detail||"فشل الطلب ("+r.status+")");return j}
+async function syncSkills(){
+ if(!C.api)return;
+ try{const data=await apiFetch("/api/skills");const remote=data.items||[];
+  if(!remote.length){for(const s of S)await apiFetch("/api/skills/"+encodeURIComponent(s.id),{method:"PUT",body:JSON.stringify({id:s.id,name:s.name,icon:s.icon||"✨",instructions:s.ins})});}
+  else{const ids=new Set(remote.map(x=>x.id));for(const s of S)if(!ids.has(s.id))await apiFetch("/api/skills/"+encodeURIComponent(s.id),{method:"PUT",body:JSON.stringify({id:s.id,name:s.name,icon:s.icon||"✨",instructions:s.ins})});
+   S=remote.map(x=>({id:x.id,name:x.name,icon:x.icon,ins:x.instructions,ver:x.version})).concat(S.filter(s=>!ids.has(s.id)));sv("skills",S);drawSkills();}
+ }catch(e){log("تعذرت مزامنة المهارات: "+e.message)}
+}
+async function loadMemories(){
+ const box=$("#memlist");box.textContent="جارٍ تحميل الذاكرة…";
+ try{const data=await apiFetch("/api/memories?limit=100");box.textContent="";
+  if(!data.items.length){box.textContent="لا توجد ذكريات محفوظة بعد.";return}
+  data.items.forEach(m=>{const card=document.createElement("div");card.className="log";const body=document.createElement("div");body.textContent=m.content;const tags=document.createElement("div");tags.className="mu";tags.textContent=m.tags||"بدون وسوم";const del=btn("حذف",async()=>{if(!confirm("حذف هذه الذاكرة؟"))return;try{await apiFetch("/api/memories/"+encodeURIComponent(m.id),{method:"DELETE"});loadMemories();log("حذف ذاكرة")}catch(e){alert(e.message)}});card.append(body,tags,del);box.append(card)});
+ }catch(e){box.textContent="الذاكرة الدائمة تحتاج اتصالاً بخادم AGI Future من الإعدادات. "+e.message}
+}
 const snap=s=>{s.hist=(s.hist||[]).concat(s.ins).slice(-5)};
 const btn=(t,f)=>{const b=document.createElement("button");b.className="btn s";b.textContent=t;b.onclick=f;return b};
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
@@ -155,7 +171,9 @@ $("#lrn").onclick=async()=>{const t=$("#src").value.trim();if(!t)return;const b=
  const d=document.createElement("div");d.className="mu";d.textContent=draft.ins;
  const a=btn("احفظ",()=>{S.push({id:"u"+Date.now(),icon:draft.icon||"✨",name:draft.name,ins:draft.ins,ver:1});persist();log("مهارة جديدة: "+draft.name);p.classList.add("hide");$("#src").value=""});
  a.className="btn";a.style.marginTop="8px";p.append(n,d,a)}catch(e){alert("تعذّر: "+e.message)}b.disabled=false;b.textContent="اكتسب المهارة"};
+$("#memsave").onclick=async()=>{const content=$("#memcontent").value.trim(),tags=$("#memtags").value.trim();if(!content)return;const b=$("#memsave");b.disabled=true;try{await apiFetch("/api/memories",{method:"POST",body:JSON.stringify({content,tags})});$("#memcontent").value="";$("#memtags").value="";log("حُفظت ذاكرة جديدة");loadMemories()}catch(e){alert(e.message)}b.disabled=false};
+$("#memrefresh").onclick=loadMemories;
 $("#api").value=C.api||"";
 $("#sv").onclick=()=>{C={api:$("#api").value.trim().replace(/\/$/,"")};sv("cfg",C);alert("تم حفظ رابط الخادم")};
-drawSkills();drawLog();
+drawSkills();drawLog();syncSkills();
 </script></body></html>
