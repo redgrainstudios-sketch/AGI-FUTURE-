@@ -33,7 +33,10 @@ app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=Fals
 # Owner gate is deliberately opt-in until Supabase Auth is configured.
 # When enabled, every /api/* request must carry a valid Supabase access token
 # belonging to the configured owner UUID. Missing configuration fails closed.
-from owner_auth import verify_owner_access_token
+try:
+    from .owner_auth import verify_owner_access_token
+except ImportError:  # supports running uvicorn from the server directory
+    from owner_auth import verify_owner_access_token
 
 @app.middleware("http")
 async def require_owner_auth(request, call_next):
