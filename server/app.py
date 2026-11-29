@@ -30,6 +30,41 @@ app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=Fals
                    allow_headers=["Content-Type", "Authorization"])
 
 
+# Owner gate is deliberately opt-in until Supabase Auth is configured.
+# When enabled, every /api/* request must carry a valid Supabase access token
+# belonging to the configured owner UUID. Missing configuration fails closed.
+from owner_auth import verify_owner_access_token
+
+@app.middleware("http")
+async def require_owner_auth(request, call_next):
+    if request.url.path.startswith("/api/") and os.getenv("AGI_AUTH_REQUIRED", "false").lower() == "true":
+        supabase_url = os.getenv("SUPABASE_URL", "").strip()
+        publishable_key = os.getenv("SUPABASE_PUBLISHABLE_KEY", "").strip()
+        owner_id = os.getenv("AGI_OWNER_USER_ID", "").strip()
+        if not (supabase_url and publishable_key and owner_id):
+            from starlette.responses import JSONResponse
+            return JSONResponse(status_code=503, content={"detail": "إعدادات هوية المالك غير مكتملة؛ تم إيقاف واجهة API لحماية البيانات."})
+        authorization = request.headers.get("authorization", "")
+        scheme, _, token = authorization.partition(" ")
+        if scheme.lower() != "bearer" or not token.strip():
+            from starlette.responses import JSONResponse
+            return JSONResponse(status_code=401, content={"detail": "يلزم تسجيل الدخول للوصول إلى AGI Future."})
+        try:
+            authenticated_id = await verify_owner_access_token(
+                token.strip(), supabase_url, publishable_key
+            )
+        except Exception:
+            authenticated_id = None
+        if not authenticated_id:
+            from starlette.responses import JSONResponse
+            return JSONResponse(status_code=401, content={"detail": "جلسة الدخول غير صالحة أو منتهية."})
+        if authenticated_id != owner_id:
+            from starlette.responses import JSONResponse
+            return JSONResponse(status_code=403, content={"detail": "هذا الحساب ليس مالك AGI Future."})
+        request.state.owner_id = authenticated_id
+    return await call_next(request)
+
+
 @contextmanager
 def db():
     conn = sqlite3.connect(DB_PATH)
