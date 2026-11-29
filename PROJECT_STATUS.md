@@ -61,6 +61,13 @@ Build AGI Future as a private, owner-controlled, progressively more capable, mea
 9. Add Android integration and CI for the feature branch.
 10. Evaluate the integrated system; only propose merging after user review.
 
+## Android-first / Windows-ready direction
+- Android is the first development target. The app should provide useful lightweight offline command analysis even before a local model host is available.
+- Windows portability is a first-class requirement: keep shared logic platform-neutral and package the same core with a Windows desktop host when a Windows build environment is available.
+- An APK cannot be converted into an EXE. Android can prepare/export the project; a Windows environment or Windows CI runner must build and test the executable.
+- Long-term target is an integrated owner-controlled local model runtime; Ollama is a temporary development bridge, not a permanent product dependency.
+- See `desktop/README.md` for the portability and packaging plan.
+
 ## Current checkpoint
 - Branch creation succeeded.
 - Baseline files listed above were read in full.
@@ -76,4 +83,8 @@ Build AGI Future as a private, owner-controlled, progressively more capable, mea
 - Android requires a reachable backend URL; `127.0.0.1` on a phone is not the development computer.
 - Static integration checks passed: browser code no longer contains direct Anthropic/OpenAI endpoints or provider-key fields; chat and image requests route through the backend; feedback and memory endpoints are present.
 - Runtime tests and Android APK build have not yet been executed; do not treat this checkpoint as release-ready.
-- Next work: test Ollama integration on the user’s computer, add private device authorization before LAN access, connect memory management to the UI, then implement semantic retrieval and a permissioned tool runtime.
+- Added a first-pass offline Arabic/English command analyzer to the Android/web UI. It classifies common task types, suggests skills, creates a simple plan, and flags some sensitive actions without calling any cloud model.
+- The task flow now separates offline analysis from the optional deeper local-model request.
+- The settings field is optional; it can remain blank while using offline analysis.
+- Static checks only; interactive browser/device testing has not yet been performed.
+- Next work: expand command understanding with examples and evaluation cases, add local memory controls, then design secure device pairing for a future Windows host.
