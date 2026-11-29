@@ -69,3 +69,13 @@ Image generation intentionally returns a clear not-enabled response for now. It 
 5. Optional local LoRA/QLoRA training using curated data and explicit approval.
 6. Self-hosted image generation and other local specialist models.
 7. Move from GitHub-assisted development to an in-app update/extension system with signed packages, backups, and rollback. Never let generated code silently overwrite the running core.
+
+
+## Portable backup and migration (schema v1)
+
+- `GET /api/backup/export` exports conversations, messages, feedback, memories, and skills as a versioned JSON package.
+- `POST /api/backup/import` validates the schema and SHA-256 checksum, then performs an idempotent **merge-only** import. Existing records are never overwritten or deleted.
+- The package deliberately excludes server secrets, API credentials, model files, and runtime configuration. Copy model files separately using the model runtime's documented process.
+- The Android/web Settings screen can export local skills, memories, and activity log. If a trusted backend URL is configured, it also includes the backend package. Import merges local records; backend records are restored only when a backend is configured.
+- Treat backup files as sensitive personal data. Store them in a private location and use device encryption or an encrypted archive when moving them between devices.
+- Current development backend has no authentication/device pairing. Keep it private and do not expose these endpoints to the public internet. The checksum detects accidental modification; it is not authentication or encryption.

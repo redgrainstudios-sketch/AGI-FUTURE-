@@ -198,3 +198,13 @@ The user supplied the complete Arabic project charter (vision, agreements, learn
 - Updated the Android build workflow to copy the artwork into generated Android resources and define adaptive launcher icons for Android 8.0+; legacy launcher fallback remains the Capacitor-generated icon.
 - Commit: `b367b9481f6abb1b6262d45f1f257f04005e543c` on `agi-future-evolution` only. Main remains unchanged.
 - New APK workflow is triggered by the feature-branch push. Verify workflow completion and artifact before telling the user the new APK is ready. Android device installation/runtime is still unverified.
+
+
+## Portability foundation milestone — 2026-11-29
+- Added backend portable backup schema v1: export conversations, messages, feedback, memories, and skills; import validates package shape and SHA-256 checksum, then merges records idempotently without overwriting or deleting existing records.
+- Added Settings UI to export a JSON device package containing browser-local skills, memories, activity log, and (when configured) backend backup; import merges local items and can restore backend records to a configured backend.
+- Secrets, model weights, server configuration, and API credentials are intentionally excluded. Model files/runtime setup require a separate transfer procedure.
+- Added backend unit tests for backup export/import idempotence and checksum tampering rejection. Tests are committed but CI must be checked before claiming pass.
+- Current limitations: localStorage is browser/device-local and not encrypted by this app; server backup endpoints have no authentication/device pairing. Do not expose the development backend publicly. This milestone provides a migration foundation, not a complete one-click device clone.
+- Platform-neutral architecture plan is documented in `docs/PORTABILITY_ARCHITECTURE.md`; shared core extraction and desktop host remain later steps.
+- Changes are on `agi-future-evolution` only. Main remains unchanged.
