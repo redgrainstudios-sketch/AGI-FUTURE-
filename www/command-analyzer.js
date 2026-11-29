@@ -33,7 +33,9 @@
     const raw = clean(input);
     const q = raw.toLowerCase();
     const skillsList = Array.isArray(availableSkills) ? availableSkills : [];
-    const matches = RULES.filter(rule => includesAny(q, rule.keys));
+    let matches = RULES.filter(rule => includesAny(q, rule.keys));
+    // Planning words usually describe the requested output, not a second domain.
+    if (matches.some(x => x.intent !== "planning")) matches = matches.filter(x => x.intent !== "planning");
     const intents = [...new Set(matches.map(x => x.intent))];
     const intent = intents.length > 1 ? "multi_intent" : (intents[0] || "general");
     const labels = [...new Set(matches.map(x => x.label))];
