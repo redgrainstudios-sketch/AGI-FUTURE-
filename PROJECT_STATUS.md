@@ -88,3 +88,58 @@ Build AGI Future as a private, owner-controlled, progressively more capable, mea
 - The settings field is optional; it can remain blank while using offline analysis.
 - Static checks only; interactive browser/device testing has not yet been performed.
 - Next work: expand command understanding with examples and evaluation cases, add local memory controls, then design secure device pairing for a future Windows host.
+
+## Official project charter adopted — AGI Future v1.0
+The user supplied the complete Arabic project charter (vision, agreements, learning model, architecture, modules, phases, security, budget, success criteria, and continuation instructions). Treat it as the product-level reference. This status file records the current engineering reality and supersedes older "next step" statements where they conflict with the decisions below.
+
+### Charter agreements
+- Product name: AGI Future. Build a progressively capable, measurable multi-capability system; do not claim human-level AGI without evidence.
+- Owner control and portability are priorities. Keep code, data, and deployment as owner-controlled as practical; avoid lock-in to one hosted provider or development platform.
+- The user is a programming beginner working from Android + Chrome. Explain in simple Arabic and, during hands-on phone work, give one clear action at a time.
+- Keep costs low. Do not recommend paid hosting, subscriptions, or GPU purchases until a concrete need and alternatives are explained.
+- Long-term capabilities include conversation, planning, durable memory, files/knowledge, web research, tools, structured learning/evaluation, optional model fine-tuning, private-server deployment, and multiple client platforms.
+
+### Learning terminology and guardrails
+1. Long-term memory stores approved information and retrieves it when relevant; it does not change model weights.
+2. Behavioral improvement uses feedback that is reviewed, converted into curated examples/tests, and used to improve prompts, policies, or workflows; changes require regression evaluation.
+3. Model training changes weights/adapters (e.g. PEFT, LoRA, QLoRA, fine-tuning). It is a later opt-in workflow using curated data, suitable compute, evaluation, versioning, and rollback.
+- Never imply that ordinary feedback automatically trains the model.
+- Never allow unsupervised changes to model weights, core code, permissions, or security policy.
+
+### Architecture direction (current decisions)
+- Shared, platform-neutral core logic; Android-first UI today, Windows desktop packaging later, and web/server options as the project matures.
+- Current UI: HTML/JavaScript packaged through Capacitor. Keep reusable command-analysis logic independent of browser and Android-specific APIs.
+- Current service layer: Python + FastAPI.
+- Current inference path: local Ollama on a compatible owner-controlled computer/server, currently configured around `qwen2.5:3b`. A normal Android phone is not assumed to host this model. The phone can run lightweight deterministic/offline command analysis.
+- Current persistence: SQLite for the initial development stage. PostgreSQL + pgvector are later migration/retrieval options when justified; do not migrate prematurely.
+- Hugging Face is a model discovery/ecosystem option, not a required runtime service. LangGraph is optional and should be introduced only if task orchestration complexity justifies it.
+- Ollama is a development bridge, not necessarily the final bundled runtime. Long-term Windows packaging should integrate or provision an owner-controlled inference runtime separately from the desktop executable.
+- An Android APK cannot be converted directly into a Windows EXE. Reuse the shared core and package/test it with a Windows host/build environment.
+- Cloud inference is not the current default. Do not change to a hosted model or require cloud API keys without explicit discussion and approval.
+
+### Reconciliation with the charter's older setup notes
+- The charter's V0.1 ZIP and its `localhost:11434` assumptions are historical. The current repository branch contains newer work; do not treat the ZIP as the source of truth or reintroduce its old connection assumptions.
+- The charter's earlier proposed next task (Colab/Replit and a cloud-model V0.2) predates the later Android-first decision. Current next work is Android offline command-analysis quality and shared-core separation. Colab may be used for temporary experiments, not permanent hosting; Replit is optional and must not become a dependency.
+- The current Android app is a client for the backend when a reachable local model host is available. Its offline analyzer can classify and plan simple requests locally but is deterministic keyword/rule logic, not deep language understanding or an LLM.
+- Backend authentication, device pairing, per-user isolation, and secure remote access are not complete. Keep it local/development-only; do not expose it publicly or over an untrusted network.
+
+### Updated delivery roadmap
+1. Strengthen and separate the deterministic command analyzer into a reusable platform-neutral module.
+2. Define a structured command result: `goal`, `intent`, `constraints`, `expected_output`, `missing_information`, `risk_level`, `skills`, `steps`, and `requires_confirmation`.
+3. Add Arabic/English test cases and measurable checks for intent classification, missing information, and risk flags. Keep planning separate from execution.
+4. Improve Android presentation and ask only one focused clarification when essential information is missing.
+5. Add explicit memory review, edit, export, and deletion controls; improve retrieval beyond keyword matching when justified.
+6. Add file ingestion and web research as permissioned knowledge capabilities with source/provenance tracking.
+7. Design typed tool interfaces, sandboxing, confirmation gates, audit logs, and device pairing before enabling consequential actions.
+8. Build feedback curation and regression evaluation; do not auto-promote untested behavior changes.
+9. Only later introduce optional PEFT/LoRA/QLoRA training and evaluate adapters against a held-out test set.
+10. Add private-server deployment, backups, HTTPS, authentication, monitoring, and cost controls.
+11. Package the shared core for Windows and other clients when a suitable build/test environment is available.
+12. Keep all work on `agi-future-evolution` until the user explicitly reviews and approves any merge to `main`.
+
+### Working instructions
+- Read this status file and the relevant source files before making changes; do not ask the user to repeat known project context.
+- Explain technical actions in simple Arabic. For phone-based work, give one clear step at a time.
+- Preserve the user's explicit approval boundary: do not modify or merge `main`.
+- Report honestly which checks are static, which are runtime/device tests, and which are builds. Never describe unrun tests as passed.
+
