@@ -1,2 +1,7 @@
 node_modules
 android
+.env
+*.db
+__pycache__/
+*.py[cod]
+.venv/
