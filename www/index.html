@@ -175,6 +175,6 @@ $("#lrn").onclick=async()=>{const t=$("#src").value.trim();if(!t)return;const b=
 $("#memsave").onclick=async()=>{const content=$("#memcontent").value.trim(),tags=$("#memtags").value.trim();if(!content)return;const b=$("#memsave");b.disabled=true;try{await apiFetch("/api/memories",{method:"POST",body:JSON.stringify({content,tags})});$("#memcontent").value="";$("#memtags").value="";log("حُفظت ذاكرة جديدة");loadMemories()}catch(e){alert(e.message)}b.disabled=false};
 $("#memrefresh").onclick=loadMemories;
 $("#api").value=C.api||"";
-$("#sv").onclick=()=>{C={api:$("#api").value.trim().replace(/\/$/,"")};sv("cfg",C);alert("تم حفظ رابط الخادم")};
+$("#sv").onclick=()=>{C={api:$("#api").value.trim().replace(/\/$/,"")};sv("cfg",C);syncSkills();alert("تم حفظ رابط الخادم")};
 drawSkills();drawLog();syncSkills();
 </script></body></html>
