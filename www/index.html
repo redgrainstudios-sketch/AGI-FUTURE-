@@ -1,29 +1,39 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>عقل</title>
+<title>AGI FUTURE</title>
 <style>
-:root{--bg:#f6f5f1;--card:#fff;--tx:#1c1b18;--mu:#6d6a62;--ac:#5b4bdb;--ac2:#ece9ff;--bd:#e3e0d8;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#141413;--card:#1f1e1c;--tx:#f0eee8;--mu:#a09c92;--ac:#9b8cff;--ac2:#2a2745;--bd:#34322e}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-h1{font-size:20px;margin:0;padding:14px 16px 4px}
-.tabs{display:flex;gap:6px;padding:8px 12px;position:sticky;top:0;background:var(--bg);z-index:5}
-.tabs button{flex:1;padding:10px 2px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;font:inherit;font-size:13px}
-.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-main{padding:8px 12px 40px;max-width:640px;margin:auto}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px}
-textarea,input{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-top:6px}
-textarea{min-height:96px}
-.btn{background:var(--ac);color:#fff;border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:600}
-.btn.s{background:var(--ac2);color:var(--ac)}.btn:disabled{opacity:.5}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
-.chip{display:inline-block;background:var(--ac2);color:var(--ac);border-radius:20px;padding:2px 10px;font-size:13px;margin:2px}
-.mu{color:var(--mu);font-size:13px}.out{white-space:pre-wrap;word-break:break-word}
-.sk{display:flex;gap:10px}.sk .ic{font-size:26px}.hide{display:none}
-img.gen{width:100%;border-radius:12px;margin-top:10px}
-.log{border-top:1px solid var(--bd);padding:8px 0;font-size:14px}
+:root{color-scheme:dark;--bg:#050914;--panel:rgba(12,22,42,.78);--tx:#eaf7ff;--mu:#8da9c5;--ac:#36e4ff;--ac2:rgba(54,228,255,.13);--bd:rgba(88,190,235,.22);--glow:0 0 28px rgba(28,202,255,.12)}
+*{box-sizing:border-box}html{min-height:100%;background:var(--bg)}
+body{margin:0;min-height:100vh;overflow-x:hidden;background:radial-gradient(ellipse at 50% -18%,rgba(28,115,190,.27),transparent 52%),radial-gradient(circle at 100% 48%,rgba(93,56,180,.12),transparent 32%),#050914;color:var(--tx);font:15px/1.65 system-ui,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);position:relative}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(rgba(83,190,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(83,190,255,.07) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(to bottom,black,transparent 88%);z-index:0}
+body:after{content:"";position:fixed;width:260px;height:260px;border:1px solid rgba(54,228,255,.12);border-radius:50%;top:170px;left:-180px;box-shadow:0 0 0 32px rgba(54,228,255,.025),0 0 0 64px rgba(54,228,255,.02);pointer-events:none}
+header,.tabs,main{position:relative;z-index:1}
+header{padding:26px 18px 18px;max-width:760px;margin:auto}.brandline{display:flex;align-items:center;gap:13px}
+.brandmark{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,rgba(54,228,255,.2),rgba(155,124,255,.18));border:1px solid rgba(82,226,255,.55);box-shadow:0 0 25px rgba(54,228,255,.2);font-size:25px}
+h1{font-size:22px;letter-spacing:2.4px;margin:0;font-weight:800}.tagline{font-size:11px;color:var(--mu);letter-spacing:2px;text-transform:uppercase}
+.systemline{display:flex;align-items:center;gap:7px;color:#75f2c2;font-size:11px;margin-top:12px;letter-spacing:1px}
+.pulse{width:7px;height:7px;border-radius:50%;background:#56f0b2;box-shadow:0 0 12px #56f0b2;animation:pulse 1.8s infinite}
+@keyframes pulse{50%{opacity:.35;box-shadow:0 0 3px #56f0b2}}
+.tabs{display:flex;gap:7px;padding:10px 12px;position:sticky;top:0;background:rgba(5,9,20,.88);backdrop-filter:blur(18px);z-index:5;border-block:1px solid rgba(88,190,235,.12);overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:1;min-width:65px;padding:10px 7px;border:1px solid var(--bd);background:rgba(14,26,47,.82);color:#a9c5dc;border-radius:12px;font:inherit;font-size:12px;transition:.22s}
+.tabs button.on{background:linear-gradient(135deg,rgba(35,187,224,.25),rgba(125,94,220,.25));color:#fff;border-color:var(--ac);box-shadow:0 0 18px rgba(54,228,255,.14),inset 0 0 15px rgba(54,228,255,.07)}
+main{padding:18px 13px 48px;max-width:760px;margin:auto}
+.card{background:linear-gradient(145deg,rgba(15,29,52,.9),rgba(8,17,34,.88));border:1px solid var(--bd);border-radius:19px;padding:16px;margin-bottom:13px;box-shadow:var(--glow);backdrop-filter:blur(12px);animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+textarea,input{width:100%;font:inherit;color:var(--tx);background:rgba(3,10,23,.82);border:1px solid rgba(91,179,220,.27);border-radius:13px;padding:12px;margin-top:7px;outline:none;transition:.2s}
+textarea:focus,input:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(54,228,255,.09)}textarea{min-height:112px}
+.btn{background:linear-gradient(110deg,#16aeca,#6358c9);color:white;border:1px solid rgba(130,238,255,.35);border-radius:12px;padding:11px 16px;font:inherit;font-weight:700;box-shadow:0 5px 20px rgba(31,157,205,.17);transition:transform .18s,filter .18s}
+.btn:active{transform:scale(.97);filter:brightness(1.2)}.btn.s{background:rgba(43,75,111,.42);color:#9feaff;border-color:rgba(82,190,235,.22);box-shadow:none}.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:11px}
+.chip{display:inline-block;background:var(--ac2);color:#8cecff;border:1px solid rgba(54,228,255,.2);border-radius:20px;padding:3px 10px;font-size:12px;margin:2px}
+.mu{color:var(--mu);font-size:13px}.out{white-space:pre-wrap;word-break:break-word}.sk{display:flex;gap:10px}.sk .ic{font-size:26px}.hide{display:none!important}
+img.gen{width:100%;border-radius:12px;margin-top:10px}.log{border-top:1px solid rgba(88,190,235,.14);padding:9px 0;font-size:14px}
+label{color:#b6d6ec;font-size:13px}#task> .card:first-child:before{content:"COMMAND INTERFACE / 01";display:block;color:#62dff7;font-size:10px;letter-spacing:2px;margin-bottom:9px}#q{min-height:126px}#go{min-width:145px}#plan b,#memory b{color:#a9efff}::placeholder{color:#66819d}
+@media(min-width:600px){header{padding-top:34px}.tabs{justify-content:center}.tabs button{max-width:125px}main{padding-top:22px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style></head><body>
-<h1>🧠 عقل</h1>
+<header><div class="brandline"><div class="brandmark" aria-hidden="true">◈</div><div><h1>AGI FUTURE</h1><div class="tagline">PERSONAL INTELLIGENCE SYSTEM</div></div></div><div class="systemline"><span class="pulse"></span> CORE INTERFACE READY <span style="color:#66819d">·</span> OFFLINE ANALYSIS ENABLED</div></header>
 <div class="tabs"><button data-t="task" class="on">مهمة</button><button data-t="skills">مهارات</button><button data-t="learn">علّمه</button><button data-t="log">سجل</button><button data-t="memory">ذاكرة</button><button data-t="set">⚙️</button></div>
 <main>
 <section id="task">
