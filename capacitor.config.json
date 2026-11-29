@@ -1,2 +1,10 @@
-{"appId":"com.aql.agent","appName":"عقل","webDir":"www",
-"plugins":{"CapacitorHttp":{"enabled":true}}}
+{
+  "appId": "com.aql.agent",
+  "appName": "AGI FUTURE",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}
