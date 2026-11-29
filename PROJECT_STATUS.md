@@ -153,3 +153,16 @@ The user supplied the complete Arabic project charter (vision, agreements, learn
 - Validation status: source and test files were committed; GitHub Actions execution has not yet been independently verified in this session. No Android device/browser runtime test or APK build was performed as part of this milestone.
 - Known limitation: this remains deterministic keyword/rule analysis. It is not semantic model reasoning; ambiguous phrasing and Arabic morphology can still be misclassified. The next iteration should use the regression results to improve rules, then add a single-question clarification flow for missing essentials.
 
+
+
+## Persistent memory and skill registry milestone — 2026-11-29
+- Added a persistent SQLite `skills` registry with list, versioned upsert, and delete endpoints. Skill IDs are constrained to safe identifier characters.
+- Added memory update support and timestamps while preserving existing memory rows through SQLite defaults.
+- Chat requests now retrieve up to four memories using lightweight local keyword matching and include them in the system context as untrusted reference material, never as executable instructions. The chat response reports memory hit count and IDs.
+- Added a Memory tab to the web UI for explicitly saving, listing, refreshing, and deleting memories when a backend URL is configured.
+- Browser skills remain usable offline through local storage. When a backend is configured, the UI synchronizes skill definitions with the persistent server registry and imports server-side skills not present locally.
+- Added `server/test_memory_skills.py` covering memory CRUD, skill versioning/deletion, and memory context injection.
+- Updated backend API documentation and health version to 1.2.0.
+- Retrieval is intentionally lexical and local, not semantic/vector search. The backend still has no authentication or per-user isolation; keep it private and bound to localhost. Do not expose it to an untrusted network.
+- Validation status: files and GitHub commits were created successfully, but Python tests, Android runtime checks, and APK builds have **not** been run in this environment. Do not treat this milestone as runtime-verified or release-ready.
+- Main branch remains unchanged; all changes are on `agi-future-evolution`.
