@@ -178,3 +178,5 @@ The user supplied the complete Arabic project charter (vision, agreements, learn
 - The Memory tab now saves to phone-local storage first, so users can create, list, and delete memories without a configured backend.
 - When a backend URL is configured, locally created memories are synchronized to the SQLite memory API; the backend can then retrieve relevant memories during local-model chat.
 - This keeps the Android-first experience useful before the owner has a separate computer/server available. Local browser storage is device-specific and can be cleared by the OS/app; it is not a substitute for backup/export.
+
+- The active skill instructions selected by the command analyzer are now sent in the dedicated `skills` field of `POST /api/chat`, then injected by the backend as bounded task context (not as executable code).
