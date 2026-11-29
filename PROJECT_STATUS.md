@@ -166,3 +166,9 @@ The user supplied the complete Arabic project charter (vision, agreements, learn
 - Retrieval is intentionally lexical and local, not semantic/vector search. The backend still has no authentication or per-user isolation; keep it private and bound to localhost. Do not expose it to an untrusted network.
 - Validation status: files and GitHub commits were created successfully, but Python tests, Android runtime checks, and APK builds have **not** been run in this environment. Do not treat this milestone as runtime-verified or release-ready.
 - Main branch remains unchanged; all changes are on `agi-future-evolution`.
+
+
+### Validation follow-up
+- GitHub Actions backend suite completed successfully on commit `28268c3239f1933e2183fb82355d7f5c05327d8b`: 3 tests passed (memory CRUD, skill versioning/deletion, and memory context retrieval).
+- The same validation pass exposed three pre-existing command-analyzer classification mismatches (research requests were being classified as multi-intent, and study planning was being classified as research). The analyzer was adjusted to prioritize explicit research verbs and no longer treat the broad word "study" as a research intent trigger. A new CI run is pending for that correction.
+- Android APK build is still running in GitHub Actions; no successful APK build has been confirmed yet.
