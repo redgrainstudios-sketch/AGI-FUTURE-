@@ -70,4 +70,6 @@ Build AGI Future as a progressively more capable, measurable, tool-using AI syst
 - Existing web UI now routes chat and image generation through the backend URL; provider keys were removed from browser settings and remain server-side.
 - Feedback now goes to the backend for storage rather than silently rewriting skill instructions.
 - Android requires a reachable backend URL; `127.0.0.1` on a phone is not the development computer.
-- Next work: add authentication and per-user data isolation, connect memory management to the UI, implement semantic retrieval and tests, then harden deployment.
+- Static integration checks passed: browser code no longer contains direct Anthropic/OpenAI endpoints or provider-key fields; chat and image requests route through the backend; feedback and memory endpoints are present.
+- Runtime tests and Android APK build have not yet been executed; do not treat this checkpoint as release-ready.
+- Next work: add authentication and per-user data isolation, connect memory management to the UI, implement semantic retrieval and automated tests, then harden deployment.
