@@ -79,3 +79,12 @@ Image generation intentionally returns a clear not-enabled response for now. It 
 - The Android/web Settings screen can export local skills, memories, and activity log. If a trusted backend URL is configured, it also includes the backend package. Import merges local records; backend records are restored only when a backend is configured.
 - Treat backup files as sensitive personal data. Store them in a private location and use device encryption or an encrypted archive when moving them between devices.
 - Current development backend has no authentication/device pairing. Keep it private and do not expose these endpoints to the public internet. The checksum detects accidental modification; it is not authentication or encryption.
+
+
+## Encrypted owner backups — client-side protection
+- Browser backup export now encrypts the complete portable package before download using Web Crypto AES-256-GCM.
+- The encryption key is derived locally from a user-supplied passphrase using PBKDF2-HMAC-SHA-256 (310,000 iterations), with a random 16-byte salt and 12-byte GCM nonce. The passphrase/key is never sent to the backend or stored by the app.
+- Import requires the passphrase; wrong passwords or modified ciphertext fail authentication/decryption.
+- This protects a copied backup file at rest. It does **not** authenticate the owner to the live app/API, encrypt browser localStorage, or secure unauthenticated backend endpoints. Do not expose the current backend publicly.
+- If the passphrase is lost, the encrypted backup cannot be recovered. Keep a separate secure recovery method; do not store the passphrase in the backup itself.
+- Passkey/device biometric owner authentication and authenticated device pairing are future work and require HTTPS plus server-side challenge verification. A device biometric prompt alone is not proof of account ownership unless backed by a verified credential.

@@ -208,3 +208,11 @@ The user supplied the complete Arabic project charter (vision, agreements, learn
 - Current limitations: localStorage is browser/device-local and not encrypted by this app; server backup endpoints have no authentication/device pairing. Do not expose the development backend publicly. This milestone provides a migration foundation, not a complete one-click device clone.
 - Platform-neutral architecture plan is documented in `docs/PORTABILITY_ARCHITECTURE.md`; shared core extraction and desktop host remain later steps.
 - Changes are on `agi-future-evolution` only. Main remains unchanged.
+
+
+## Backup encryption milestone — 2026-11-29
+- Portable backup files are now encrypted in the browser with Web Crypto AES-256-GCM before being downloaded. Key derivation uses PBKDF2-HMAC-SHA-256, 310,000 iterations, random salt and nonce. Restore requires the correct passphrase; cryptographic authentication rejects wrong passwords/tampered files.
+- The passphrase never leaves the browser and is not stored. Losing it means losing access to that encrypted backup.
+- Important limitation: this secures exported backup files only. It does not yet implement owner login, passkeys/biometrics, authenticated API/device pairing, or encryption of browser-local storage. Keep the current backend private.
+- Next security milestone: owner identity using WebAuthn/passkeys with server-side challenge verification, device enrollment/revocation, rate limits, and authorization on every private API route. Provide a recovery key flow and tested recovery procedure.
+- Changes are on `agi-future-evolution` only; no merge to main.
