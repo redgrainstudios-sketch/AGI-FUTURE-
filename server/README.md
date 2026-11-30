@@ -53,8 +53,9 @@ Image generation intentionally returns a clear not-enabled response for now. It 
 
 ## Private-use safety
 
-- Keep the backend bound to localhost while authentication and device authorization are not implemented.
-- Do not expose port 8000 to the public internet.
+- The API now requires owner authentication by default (`AGI_AUTH_REQUIRED=true` when the variable is unset). If Supabase Auth settings are missing, `/api/*` requests fail closed with HTTP 503; invalid sessions are rejected.
+- For **local-only development**, `.env.example` explicitly sets `AGI_AUTH_REQUIRED=false` so the Ollama backend can be tested without an owner account. This is safe only while Uvicorn remains bound to `127.0.0.1`; never use this override on a LAN or public server.
+- Do not expose port 8000 to the public internet. Before remote deployment, configure Supabase Auth and the owner UUID, leave `AGI_AUTH_REQUIRED=true`, and complete authenticated device authorization and end-to-end tests.
 - For a phone to reach a backend on another computer, both must be on a trusted network and the backend must later be configured with authenticated access and a narrow firewall rule. Do not solve this by opening the server to everyone.
 - The model and backend run on the computer; the phone is currently a client, not the compute host.
 - Model downloads require an initial internet connection. Once downloaded, local inference does not send prompts to the model publisher.
