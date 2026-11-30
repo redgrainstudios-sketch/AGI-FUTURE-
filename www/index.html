@@ -75,6 +75,14 @@ const DEF=[
 {id:"vid",icon:"🎬",name:"المونتاج",ins:"ضع خطة مونتاج لقطة بلقطة: المدة، نوع اللقطة، الانتقال، الموسيقى، النص، الإيقاع، التصدير."},
 {id:"res",icon:"🔎",name:"البحث والتحليل",ins:"حلّل بخطوات منظمة، فرّق بين الحقائق والافتراضات، وقدّم خلاصة عملية."}];
 let S=ld("skills",DEF),L=ld("log",[]),M=ld("memories",[]),C=ld("cfg",{api:""}),cur=null,draft=null,currentConversationId=null;
+const TARGET_SUPABASE_URL="https://xznfuxabzfsmmorryxiy.supabase.co";
+const TARGET_SUPABASE_PUBLISHABLE_KEY="sb_publishable_ML7aWNlV1YTe5zev_ZigMQ_XS-PZgzx";
+if((C.supabaseUrl||"").replace(/\/$/,"")!==TARGET_SUPABASE_URL){
+ delete C.authToken;delete C.refreshToken;delete C.ownerUserId;
+}
+C.supabaseUrl=TARGET_SUPABASE_URL;
+C.supabasePublishableKey=TARGET_SUPABASE_PUBLISHABLE_KEY;
+sv("cfg",C);
 if(C.api==="http://127.0.0.1:8000"||C.api==="http://localhost:8000"){C.api="";sv("cfg",C)}
 const log=t=>{L.unshift({t:new Date().toLocaleString("ar"),m:t});L=L.slice(0,60);sv("log",L);drawLog()};
 const persist=()=>{sv("skills",S);drawSkills();syncSkills()};
@@ -287,6 +295,6 @@ $("#sv").onclick=()=>{saveAuthConfig();syncSkills();syncMemories();alert("تم �
 $("#sbregister").onclick=async()=>{sbStatus.textContent="جارٍ إنشاء الحساب…";try{await supabaseAuth("signup")}catch(e){sbStatus.textContent=e.message}};
 $("#sblogin").onclick=async()=>{sbStatus.textContent="جارٍ تسجيل الدخول…";try{await supabaseAuth("login");if(C.authToken){await syncSkills();await syncMemories()}}catch(e){sbStatus.textContent=e.message}};
 $("#sblogout").onclick=async()=>{try{if(C.authToken&&C.supabaseUrl)await fetch(C.supabaseUrl+"/auth/v1/logout",{method:"POST",headers:{"apikey":C.supabasePublishableKey,"Authorization":"Bearer "+C.authToken}})}catch(e){}delete C.authToken;delete C.refreshToken;delete C.ownerUserId;sv("cfg",C);sbStatus.textContent="تم تسجيل الخروج من هذا الجهاز."};
-if(C.authToken&&C.ownerUserId)sbStatus.textContent="جلسة محفوظة لهذا الحساب: "+C.ownerUserId;
+if(C.authToken&&C.ownerUserId)sbStatus.textContent="جلسة محفوظة لهذا الحساب: "+C.ownerUserId;else sbStatus.textContent="اتصال Supabase Auth جاهز على مشروع فرانكفورت. أنشئ حساب المالك أو سجّل الدخول؛ ربط بيانات التطبيق السحابية يحتاج إعداد الخادم أيضاً.";
 drawSkills();drawLog();syncSkills();syncMemories();
 </script></body></html>
