@@ -78,7 +78,26 @@ let S=ld("skills",DEF),L=ld("log",[]),M=ld("memories",[]),C=ld("cfg",{api:""}),c
 if(C.api==="http://127.0.0.1:8000"||C.api==="http://localhost:8000"){C.api="";sv("cfg",C)}
 const log=t=>{L.unshift({t:new Date().toLocaleString("ar"),m:t});L=L.slice(0,60);sv("log",L);drawLog()};
 const persist=()=>{sv("skills",S);drawSkills();syncSkills()};
-async function apiFetch(path,options={}){const base=(C.api||"").trim().replace(/\/$/,"");if(!base)throw new Error("اربط خادم AGI Future أولاً من الإعدادات.");const headers={"content-type":"application/json",...(C.authToken?{Authorization:"Bearer "+C.authToken}:{}),...(options.headers||{})};const r=await fetch(base+path,{...options,headers});const j=await r.json();if(!r.ok)throw new Error(j.detail||"فشل الطلب ("+r.status+")");return j}
+async function refreshSupabaseSession(){
+ if(!C.supabaseUrl||!C.supabasePublishableKey||!C.refreshToken)throw new Error("انتهت جلسة الدخول. سجّل الدخول مجدداً.");
+ const response=await fetch(C.supabaseUrl+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{"Content-Type":"application/json","apikey":C.supabasePublishableKey},body:JSON.stringify({refresh_token:C.refreshToken})});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||!data.access_token||!data.refresh_token)throw new Error(data.msg||data.message||"تعذّر تجديد الجلسة. سجّل الدخول مجدداً.");
+ const refreshedUserId=data.user?.id||C.ownerUserId||"";
+ if(C.ownerUserId&&refreshedUserId&&refreshedUserId!==C.ownerUserId)throw new Error("تغيّرت هوية الحساب؛ سجّل الدخول بالحساب الصحيح.");
+ C.authToken=data.access_token;C.refreshToken=data.refresh_token;C.ownerUserId=refreshedUserId;sv("cfg",C);
+ return true;
+}
+async function apiFetch(path,options={}){
+ const base=(C.api||"").trim().replace(/\/$/,"");
+ if(!base)throw new Error("اربط خادم AGI Future أولاً من الإعدادات.");
+ const send=()=>{const headers={"content-type":"application/json",...(C.authToken?{Authorization:"Bearer "+C.authToken}:{}),...(options.headers||{})};return fetch(base+path,{...options,headers})};
+ let r=await send();
+ if(r.status===401&&C.refreshToken){await refreshSupabaseSession();r=await send();}
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(j.detail||j.msg||j.message||"فشل الطلب ("+r.status+")");
+ return j;
+}
 async function syncSkills(){
  if(!C.api)return;
  try{const data=await apiFetch("/api/skills");const remote=data.items||[],byId=new Map(remote.map(x=>[x.id,x]));
@@ -122,19 +141,11 @@ function drawSkills(){const box=$("#sklist");box.textContent="";
 function drawLog(){const b=$("#loglist");b.textContent="";if(!L.length){b.textContent="لا نشاط بعد.";return}
  L.forEach(x=>{const d=document.createElement("div");d.className="log";d.textContent=x.t+" — "+x.m;b.append(d)})}
 async function claude(prompt,max,activeSkills=[]){
- const base=(C.api||"").trim().replace(/\/$/,"");
- if(!base)throw new Error("أدخل رابط خادم AGI Future API من الإعدادات.");
- const r=await fetch(base+"/api/chat",{method:"POST",headers:{"content-type":"application/json",...(C.authToken?{Authorization:"Bearer "+C.authToken}:{})},
- body:JSON.stringify({message:prompt,conversation_id:currentConversationId,skills:activeSkills.map(s=>s.name+": "+s.ins)})});
- const j=await r.json();if(!r.ok)throw new Error(j.detail||"تعذّر الاتصال بالخادم ("+r.status+")");
+ const j=await apiFetch("/api/chat",{method:"POST",body:JSON.stringify({message:prompt,conversation_id:currentConversationId,skills:activeSkills.map(s=>s.name+": "+s.ins)})});
  currentConversationId=j.conversation_id||currentConversationId;return j.answer||""}
 async function cjson(p){const t=await claude(p,1500);const m=t.match(/\{[\s\S]*\}/);if(!m)throw new Error("رد غير صالح");return JSON.parse(m[0])}
 async function genImage(prompt){
- const base=(C.api||"").trim().replace(/\/$/,"");
- if(!base)throw new Error("أدخل رابط خادم AGI Future API من الإعدادات.");
- const r=await fetch(base+"/api/images",{method:"POST",headers:{"content-type":"application/json"},
- body:JSON.stringify({prompt})});
- const j=await r.json();if(!r.ok)throw new Error(j.detail||"تعذّر توليد الصورة ("+r.status+")");
+ const j=await apiFetch("/api/images",{method:"POST",body:JSON.stringify({prompt})});
  return j.image}
 const catalog=()=>S.map(s=>s.id+": "+s.name+" — "+s.ins).join("\n");
 
