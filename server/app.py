@@ -30,9 +30,9 @@ app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=Fals
                    allow_headers=["Content-Type", "Authorization"])
 
 
-# Owner gate is deliberately opt-in until Supabase Auth is configured.
-# When enabled, every /api/* request must carry a valid Supabase access token
-# belonging to the configured owner UUID. Missing configuration fails closed.
+# Owner authentication is required by default for every /api/* request.
+# Local-only development may explicitly set AGI_AUTH_REQUIRED=false; never do
+# this on a network-facing server. Missing auth configuration fails closed.
 try:
     from .owner_auth import verify_owner_access_token
 except ImportError:  # supports running uvicorn from the server directory
