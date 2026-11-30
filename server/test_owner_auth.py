@@ -32,6 +32,11 @@ class FakeClient:
 
 
 class OwnerAuthTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        # Reset shared fake state so one test cannot affect another.
+        FakeClient.response = FakeResponse(200, {"id": "owner-uuid"})
+        FakeClient.last_request = None
+
     async def test_validates_token_with_supabase_user_endpoint(self):
         with patch.object(owner_auth.httpx, "AsyncClient", FakeClient):
             result = await owner_auth.verify_owner_access_token(
