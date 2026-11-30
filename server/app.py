@@ -40,7 +40,7 @@ except ImportError:  # supports running uvicorn from the server directory
 
 @app.middleware("http")
 async def require_owner_auth(request, call_next):
-    if request.url.path.startswith("/api/") and os.getenv("AGI_AUTH_REQUIRED", "false").lower() == "true":
+    if request.url.path.startswith("/api/") and os.getenv("AGI_AUTH_REQUIRED", "true").lower() == "true":
         supabase_url = os.getenv("SUPABASE_URL", "").strip()
         publishable_key = os.getenv("SUPABASE_PUBLISHABLE_KEY", "").strip()
         owner_id = os.getenv("AGI_OWNER_USER_ID", "").strip()
