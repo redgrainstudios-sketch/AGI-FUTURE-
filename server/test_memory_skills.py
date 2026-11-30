@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +10,8 @@ from server import app as api
 
 class MemoryAndSkillAPITests(unittest.TestCase):
     def setUp(self):
+        self.auth_env = patch.dict(os.environ, {"AGI_AUTH_REQUIRED": "false"})
+        self.auth_env.start()
         self.temp = tempfile.TemporaryDirectory()
         api.DB_PATH = Path(self.temp.name) / "test.db"
         api.init_db()
@@ -17,6 +20,18 @@ class MemoryAndSkillAPITests(unittest.TestCase):
     def tearDown(self):
         self.client.close()
         self.temp.cleanup()
+        self.auth_env.stop()
+
+    def test_api_fails_closed_when_auth_is_required_but_unconfigured(self):
+        with patch.dict(os.environ, {
+            "AGI_AUTH_REQUIRED": "true",
+            "SUPABASE_URL": "",
+            "SUPABASE_PUBLISHABLE_KEY": "",
+            "AGI_OWNER_USER_ID": "",
+        }):
+            response = self.client.get("/api/memories")
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("إعدادات هوية المالك غير مكتملة", response.json()["detail"])
 
     def test_memory_create_search_update_delete(self):
         created = self.client.post("/api/memories", json={
