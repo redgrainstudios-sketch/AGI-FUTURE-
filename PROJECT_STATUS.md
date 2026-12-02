@@ -216,3 +216,19 @@ The user supplied the complete Arabic project charter (vision, agreements, learn
 - Important limitation: this secures exported backup files only. It does not yet implement owner login, passkeys/biometrics, authenticated API/device pairing, or encryption of browser-local storage. Keep the current backend private.
 - Next security milestone: owner identity using WebAuthn/passkeys with server-side challenge verification, device enrollment/revocation, rate limits, and authorization on every private API route. Provide a recovery key flow and tested recovery procedure.
 - Changes are on `agi-future-evolution` only; no merge to main.
+
+
+## Cloudflare online API and Android client update — 2026-12-02
+
+- Added a complete first-pass Cloudflare Worker API contract on `agi-future-evolution`: authenticated chat, feedback, memory CRUD, skill CRUD, portable backup export/import, and an explicit HTTP 501 response for image generation (no external image-provider fallback).
+- Chat inference uses Cloudflare Workers AI model `@cf/google/gemma-4-26b-a4b-it`; conversations, messages, memories, skills, and feedback are persisted in the existing Frankfurt Supabase `agi_private` schema.
+- Added a `SECURITY INVOKER` RPC in the exposed `public` schema to access the private schema using the caller's Supabase JWT. No service-role key is used. RLS policies enforce `auth.uid()` ownership; message and feedback insertion also checks ownership of the parent conversation.
+- Applied Supabase migrations for the RPC/API tables and feedback table, plus foreign-key indexes. Existing data tables were empty at the time of migration. Security advisor still reports Supabase Auth leaked-password protection disabled; this is a dashboard setting and should be enabled.
+- Deployed the new source to the existing `agi-future-engine` Worker. Cloudflare API confirms the new deployment is live with 100% traffic and the existing AI binding plus all three secret bindings retained. The legacy Workers were not changed.
+- Updated `www/index.html` to use the Worker URL by default, send authenticated feedback through the shared API helper, and label the remote engine accurately. Supabase login remains owner-account restricted by the Worker allowlist.
+- Bumped app package version to `1.1.0`; Android CI now derives `versionName` and a monotonic `versionCode` from package metadata.
+- Added Node.js 20 Worker contract tests and a GitHub Actions workflow that also checks the deployed public health endpoint. Worker source syntax was checked; the earlier Worker contract run passed. The newest run including the final legacy-backup-ID normalization and live health step is pending verification.
+- Android build workflow's backend tests completed successfully for the latest run; APK build and artifact upload were still in progress at the time of this note.
+- Important remaining release gate: a real owner sign-in from the app, authenticated chat round-trip, memory/skill sync, feedback save, and backup export/import have not yet been verified end-to-end from a device. The public health endpoint has not been directly inspected from this agent's network; GitHub Actions now performs that check.
+- Image generation remains disabled. Workers AI has finite free-tier quotas; this is not unlimited free inference.
+- `main` remains unchanged. Do not merge until the user reviews and approves the release.
