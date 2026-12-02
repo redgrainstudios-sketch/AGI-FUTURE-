@@ -114,7 +114,7 @@ async function handleChat(request, env, auth, origin) {
     ].join("\n\n");
     const messages = [...(prepared.history || []), { role: "user", content: body.message.trim() }];
     const result = await env.AI.run(MODEL, { messages: [{ role: "system", content: system }, ...messages], max_tokens: 1400 });
-    const answer = result?.response || result?.result?.response || "";
+    const answer = result?.response || result?.result?.response || result?.choices?.[0]?.message?.content || result?.result?.choices?.[0]?.message?.content || "";
     if (!answer) return json({ detail: "أعاد نموذج الذكاء الاصطناعي استجابة فارغة." }, 502, origin, env);
     await supabaseRpc(env, auth.token, "chat_finish", {
       conversation_id: prepared.conversation_id,
