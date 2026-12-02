@@ -53,12 +53,12 @@ label{color:#b6d6ec;font-size:13px}#task> .card:first-child:before{content:"COMM
  <div class="row"><button class="btn" id="sv">حفظ</button></div>
  <hr style="border-color:rgba(88,190,235,.16);margin:18px 0">
  <b>هوية المالك · Supabase Auth</b>
- <p class="mu">أدخل بيانات مشروع Supabase لإنشاء حساب المالك أو تسجيل الدخول. استخدم بريدك وكلمة مرور تختارها أنت. لا ترسل كلمة المرور في المحادثة.</p>
+ <p class="mu">سجّل الدخول بحساب المالك الموجود مسبقاً في مشروع Supabase. الحسابات الجديدة لا تحصل تلقائياً على صلاحية المالك. لا ترسل كلمة المرور في المحادثة.</p>
  <label>رابط مشروع Supabase<input id="sburl" type="url" placeholder="https://PROJECT.supabase.co"></label>
  <label>مفتاح Supabase Publishable<input id="sbkey" type="text" autocomplete="off" placeholder="sb_publishable_..."></label>
  <label>البريد الإلكتروني<input id="sbemail" type="email" autocomplete="email"></label>
  <label>كلمة المرور<input id="sbpass" type="password" autocomplete="current-password"></label>
- <div class="row"><button class="btn" id="sbregister">إنشاء حساب المالك</button><button class="btn s" id="sblogin">تسجيل الدخول</button><button class="btn s" id="sblogout">تسجيل الخروج</button></div>
+ <div class="row"><button class="btn s" id="sblogin">تسجيل الدخول</button><button class="btn s" id="sblogout">تسجيل الخروج</button></div>
  <div id="sbstatus" class="mu" style="margin-top:8px">لم يتم تسجيل الدخول.</div>
  <hr style="border-color:rgba(88,190,235,.16);margin:18px 0"><b>نقل AGI FUTURE بين الأجهزة</b><p class="mu">أنشئ ملف نسخة احتياطية أو استعد بيانات من جهاز آخر. لا يتضمن الملف كلمات المرور أو مفاتيح الوصول.</p><div class="row"><button class="btn" id="backupExport">تصدير نسخة احتياطية</button><button class="btn s" id="backupImportBtn">استيراد نسخة</button><input id="backupFile" type="file" accept="application/json,.json" class="hide"></div><div id="backupStatus" class="mu" style="margin-top:8px"></div>
  <p class="mu">يستخدم التطبيق محرك AGI Future السحابي تلقائياً. غيّر العنوان فقط إذا نشرت خادماً خاصاً آخر؛ التحليل الأولي يعمل محلياً على الهاتف.</p></div></section>
@@ -291,7 +291,6 @@ async function supabaseAuth(mode){
  else {sbStatus.textContent="لم يرجع Supabase جلسة دخول؛ تحقق من إعدادات تأكيد البريد.";}
 }
 $("#sv").onclick=()=>{saveAuthConfig();syncSkills();syncMemories();alert("تم حفظ إعدادات الخادم وSupabase")};
-$("#sbregister").onclick=async()=>{sbStatus.textContent="جارٍ إنشاء الحساب…";try{await supabaseAuth("signup")}catch(e){sbStatus.textContent=e.message}};
 $("#sblogin").onclick=async()=>{sbStatus.textContent="جارٍ تسجيل الدخول…";try{await supabaseAuth("login");if(C.authToken){await syncSkills();await syncMemories()}}catch(e){sbStatus.textContent=e.message}};
 $("#sblogout").onclick=async()=>{try{if(C.authToken&&C.supabaseUrl)await fetch(C.supabaseUrl+"/auth/v1/logout",{method:"POST",headers:{"apikey":C.supabasePublishableKey,"Authorization":"Bearer "+C.authToken}})}catch(e){}delete C.authToken;delete C.refreshToken;delete C.ownerUserId;sv("cfg",C);sbStatus.textContent="تم تسجيل الخروج من هذا الجهاز."};
 if(C.authToken&&C.ownerUserId)sbStatus.textContent="توجد جلسة محفوظة. سيتم تجديدها تلقائياً عند الحاجة.";else sbStatus.textContent="Supabase Auth جاهز. سجّل الدخول بحساب المالك لاستخدام المحادثات والذاكرة السحابية.";
