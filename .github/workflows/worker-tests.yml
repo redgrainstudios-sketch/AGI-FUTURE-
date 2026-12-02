@@ -22,3 +22,6 @@ jobs:
           node-version: 20
       - name: Test Worker API and owner security
         run: node --test cloudflare-worker/test/*.test.mjs
+      - name: Verify deployed Worker health endpoint
+        run: |
+          curl --fail --silent --show-error https://agi-future-engine.redgrainstudios.workers.dev/health | node -e 'let data=""; process.stdin.on("data", chunk => data += chunk).on("end", () => { const health = JSON.parse(data); if (health.status !== "ok" || health.service !== "agi-future-engine" || health.persistence !== "supabase") process.exit(1); console.log("Live Worker health check passed."); });'
