@@ -61,7 +61,7 @@ label{color:#b6d6ec;font-size:13px}#task> .card:first-child:before{content:"COMM
  <div class="row"><button class="btn" id="sbregister">إنشاء حساب المالك</button><button class="btn s" id="sblogin">تسجيل الدخول</button><button class="btn s" id="sblogout">تسجيل الخروج</button></div>
  <div id="sbstatus" class="mu" style="margin-top:8px">لم يتم تسجيل الدخول.</div>
  <hr style="border-color:rgba(88,190,235,.16);margin:18px 0"><b>نقل AGI FUTURE بين الأجهزة</b><p class="mu">أنشئ ملف نسخة احتياطية أو استعد بيانات من جهاز آخر. لا يتضمن الملف كلمات المرور أو مفاتيح الوصول.</p><div class="row"><button class="btn" id="backupExport">تصدير نسخة احتياطية</button><button class="btn s" id="backupImportBtn">استيراد نسخة</button><input id="backupFile" type="file" accept="application/json,.json" class="hide"></div><div id="backupStatus" class="mu" style="margin-top:8px"></div>
- <p class="mu">اتركه فارغاً أثناء استخدام التحليل المحلي على الهاتف. لاحقاً ضع عنوان الحاسوب الذي يشغّل محرك AGI Future على شبكتك الخاصة.</p></div></section>
+ <p class="mu">يستخدم التطبيق محرك AGI Future السحابي تلقائياً. غيّر العنوان فقط إذا نشرت خادماً خاصاً آخر؛ التحليل الأولي يعمل محلياً على الهاتف.</p></div></section>
 </main>
 <script src="command-analyzer.js"></script>
 <script>
@@ -187,7 +187,7 @@ $("#go").onclick=()=>{
 };
 $("#asklocal").onclick=async()=>{
  if(!pendingCommand)return;
- const b=$("#asklocal");b.disabled=true;b.textContent="يتصل بالعقل المحلي…";
+ const b=$("#asklocal");b.disabled=true;b.textContent="يتصل بمحرك AGI Future…";
  $("#res").classList.remove("hide");$("#fb").classList.add("hide");$("#used").textContent="";$("#imgs").textContent="";$("#ans").textContent="جارٍ إرسال الأمر إلى محرك AGI Future…";
  try{
   const p=analyzeCommand(pendingCommand),skills=p.chosen;
@@ -197,7 +197,7 @@ $("#asklocal").onclick=async()=>{
   skills.forEach(s=>{const chip=document.createElement("span");chip.className="chip";chip.textContent=s.icon+" "+s.name;$("#used").append(chip)});
   $("#ans").textContent=ans;$("#fb").classList.remove("hide");log("استجابة محرك AGI Future: "+pendingCommand.slice(0,40));
  }catch(e){$("#ans").textContent="التحليل الأولي ظاهر أعلاه. لم أستطع الوصول إلى محرك AGI Future: "+e.message+"\nلم يتم تأكيد وصول الطلب إلى محرك الذكاء الاصطناعي."}
- b.disabled=false;b.textContent="أرسل إلى العقل المحلي (عند توفره)";
+ b.disabled=false;b.textContent="أرسل إلى محرك AGI Future";
 };
 document.querySelectorAll("[data-f]").forEach(b=>b.onclick=async()=>{
  if(!cur)return;
