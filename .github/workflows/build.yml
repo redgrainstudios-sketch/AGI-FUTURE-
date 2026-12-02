@@ -36,7 +36,7 @@ jobs:
           version_code = major * 10000 + minor * 100 + patch
           gradle = Path("android/app/build.gradle")
           source = gradle.read_text()
-          source, name_count = re.subn(r"versionName\s+['"][^'"]+['"]", f'versionName "{version}"', source, count=1)
+          source, name_count = re.subn(r"""versionName\s+['"][^'"]+['"]""", f'versionName "{version}"', source, count=1)
           source, code_count = re.subn(r"versionCode\s+\d+", f"versionCode {version_code}", source, count=1)
           if name_count != 1 or code_count != 1:
               raise SystemExit("Could not safely update Android versionName/versionCode")
