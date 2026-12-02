@@ -134,7 +134,7 @@ async function handleChat(request, env, auth, origin) {
 async function handleBackup(request, env, auth, origin, isImport) {
   try {
     if (!isImport) {
-      const pack = await supabaseRpc(env, auth.token, "backup_export", {});
+      const pack = await supabaseFunction(env, auth.token, "agi_backup_export", {});
       pack.checksum_sha256 = await checksum(pack.data);
       return json(pack, 200, origin, env);
     }
