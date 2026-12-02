@@ -161,7 +161,7 @@ async function handleBackup(request, env, auth, origin, isImport) {
         if (!validId(row.id)) row.id = crypto.randomUUID();
       }
     }
-    const result = await supabaseRpc(env, auth.token, "backup_import", pack);
+    const result = await supabaseFunction(env, auth.token, "agi_backup_import", pack);
     return json({ ...result, message: "تم دمج النسخة الاحتياطية دون حذف أو استبدال السجلات الموجودة." }, 200, origin, env);
   } catch (error) {
     return json({ detail: error.status ? error.message : "تعذّر إكمال النسخ الاحتياطي." }, error.status || 502, origin, env);
