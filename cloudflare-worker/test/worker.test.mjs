@@ -12,7 +12,7 @@ const baseEnv = {
   SUPABASE_URL: "https://supabase.test",
   SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
   AGI_OWNER_USER_ID: "owner-1",
-  AI: { run: async () => ({ response: "أهلاً بك في AGI Future." }) },
+  AI: { run: async () => ({ choices: [{ message: { content: "أهلاً بك في AGI Future." } }] }) },
 };
 
 test("health endpoint is public and reports the engine", async () => {
