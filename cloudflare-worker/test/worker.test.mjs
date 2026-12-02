@@ -99,3 +99,28 @@ test("rejects a valid Supabase session belonging to a different account", async 
     globalThis.fetch = originalFetch;
   }
 });
+
+test("memory search calls the RLS-scoped search RPC with a bounded limit", async () => {
+  const originalFetch = globalThis.fetch;
+  let rpcPayload;
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target.endsWith("/auth/v1/user")) {
+      return new Response(JSON.stringify({ id: "owner-1" }), { status: 200 });
+    }
+    if (target.endsWith("/rest/v1/rpc/agi_memories_list")) {
+      rpcPayload = JSON.parse(options.body);
+      return new Response(JSON.stringify({ items: [] }), { status: 200 });
+    }
+    throw new Error("Unexpected network request: " + target);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://worker.test/api/memories?q=مشروع&limit=500", {
+      headers: { Authorization: "Bearer owner-access-token" },
+    }), baseEnv);
+    assert.equal(response.status, 200);
+    assert.deepEqual(rpcPayload, { p_q: "مشروع", p_limit: 100 });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
