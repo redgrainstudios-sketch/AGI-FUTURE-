@@ -166,7 +166,7 @@ test("backup import verifies checksum and upgrades legacy local record IDs", asy
   const originalFetch = globalThis.fetch;
   const conversationId = "123e4567-e89b-42d3-a456-426614174010";
   const data = {
-    conversations: [{ id: conversationId, created_at: "2026-12-02T00:00:00Z", updated_at: "2026-12-02T00:00:00Z" }],
+    conversations: [{ id: conversationId, title: "عنوان قديم", created_at: "2026-12-02T00:00:00Z", updated_at: "2026-12-02T00:00:00Z" }],
     messages: [{ id: 17, conversation_id: conversationId, role: "user", content: "legacy message", created_at: "2026-12-02T00:00:00Z" }],
     feedback: [{ id: 5, conversation_id: conversationId, rating: 1, note: "legacy", created_at: "2026-12-02T00:00:00Z" }],
     memories: [{ id: "local-123", content: "legacy memory", tags: "", created_at: "2026-12-02T00:00:00Z", updated_at: "2026-12-02T00:00:00Z" }],
@@ -175,8 +175,8 @@ test("backup import verifies checksum and upgrades legacy local record IDs", asy
   let imported;
   globalThis.fetch = async (url, options = {}) => {
     if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "owner-1" }), { status: 200 });
-    if (String(url).endsWith("/rest/v1/rpc/agi_api")) {
-      imported = JSON.parse(options.body).p_payload;
+    if (String(url).endsWith("/rest/v1/rpc/agi_backup_import")) {
+      imported = JSON.parse(options.body);
       return new Response(JSON.stringify({ imported: true, merged_only: true }), { status: 200 });
     }
     throw new Error("Unexpected network request: " + String(url));
@@ -190,6 +190,7 @@ test("backup import verifies checksum and upgrades legacy local record IDs", asy
     }), baseEnv);
     assert.equal(response.status, 200);
     assert.equal(imported.data.conversations[0].id, conversationId);
+    assert.equal(imported.data.conversations[0].title, "عنوان قديم");
     for (const table of ["messages", "feedback", "memories"]) {
       assert.match(imported.data[table][0].id, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
     }
