@@ -124,3 +124,75 @@ test("memory search calls the RLS-scoped search RPC with a bounded limit", async
     globalThis.fetch = originalFetch;
   }
 });
+
+function stableStringify(value) {
+  if (Array.isArray(value)) return "[" + value.map(stableStringify).join(",") + "]";
+  if (value && typeof value === "object") {
+    return "{" + Object.keys(value).sort().map((key) => JSON.stringify(key) + ":" + stableStringify(value[key])).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
+
+async function sha256(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+test("backup export adds a stable SHA-256 checksum", async () => {
+  const originalFetch = globalThis.fetch;
+  const data = { conversations: [], messages: [], feedback: [], memories: [], skills: [] };
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "owner-1" }), { status: 200 });
+    if (String(url).endsWith("/rest/v1/rpc/agi_api")) {
+      assert.equal(JSON.parse(options.body).p_action, "backup_export");
+      return new Response(JSON.stringify({ format: "agi-future-backup", schema_version: 1, exported_at: "2026-12-02T00:00:00Z", data }), { status: 200 });
+    }
+    throw new Error("Unexpected network request: " + String(url));
+  };
+  try {
+    const response = await worker.fetch(new Request("https://worker.test/api/backup/export", {
+      headers: { Authorization: "Bearer owner-access-token" },
+    }), baseEnv);
+    assert.equal(response.status, 200);
+    const pack = await response.json();
+    assert.equal(pack.checksum_sha256, await sha256(stableStringify(data)));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("backup import verifies checksum and upgrades legacy local record IDs", async () => {
+  const originalFetch = globalThis.fetch;
+  const conversationId = "123e4567-e89b-42d3-a456-426614174010";
+  const data = {
+    conversations: [{ id: conversationId, created_at: "2026-12-02T00:00:00Z", updated_at: "2026-12-02T00:00:00Z" }],
+    messages: [{ id: 17, conversation_id: conversationId, role: "user", content: "legacy message", created_at: "2026-12-02T00:00:00Z" }],
+    feedback: [{ id: 5, conversation_id: conversationId, rating: 1, note: "legacy", created_at: "2026-12-02T00:00:00Z" }],
+    memories: [{ id: "local-123", content: "legacy memory", tags: "", created_at: "2026-12-02T00:00:00Z", updated_at: "2026-12-02T00:00:00Z" }],
+    skills: [],
+  };
+  let imported;
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "owner-1" }), { status: 200 });
+    if (String(url).endsWith("/rest/v1/rpc/agi_api")) {
+      imported = JSON.parse(options.body).p_payload;
+      return new Response(JSON.stringify({ imported: true, merged_only: true }), { status: 200 });
+    }
+    throw new Error("Unexpected network request: " + String(url));
+  };
+  try {
+    const pack = { format: "agi-future-backup", schema_version: 1, data, checksum_sha256: await sha256(stableStringify(data)) };
+    const response = await worker.fetch(new Request("https://worker.test/api/backup/import", {
+      method: "POST",
+      headers: { Authorization: "Bearer owner-access-token", "Content-Type": "application/json" },
+      body: JSON.stringify(pack),
+    }), baseEnv);
+    assert.equal(response.status, 200);
+    assert.equal(imported.data.conversations[0].id, conversationId);
+    for (const table of ["messages", "feedback", "memories"]) {
+      assert.match(imported.data[table][0].id, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
