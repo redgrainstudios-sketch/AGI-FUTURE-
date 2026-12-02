@@ -143,8 +143,8 @@ test("backup export adds a stable SHA-256 checksum", async () => {
   const data = { conversations: [], messages: [], feedback: [], memories: [], skills: [] };
   globalThis.fetch = async (url, options = {}) => {
     if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "owner-1" }), { status: 200 });
-    if (String(url).endsWith("/rest/v1/rpc/agi_api")) {
-      assert.equal(JSON.parse(options.body).p_action, "backup_export");
+    if (String(url).endsWith("/rest/v1/rpc/agi_backup_export")) {
+      assert.deepEqual(JSON.parse(options.body), {});
       return new Response(JSON.stringify({ format: "agi-future-backup", schema_version: 1, exported_at: "2026-12-02T00:00:00Z", data }), { status: 200 });
     }
     throw new Error("Unexpected network request: " + String(url));
