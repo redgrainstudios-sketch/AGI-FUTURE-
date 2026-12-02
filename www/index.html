@@ -39,7 +39,7 @@ label{color:#b6d6ec;font-size:13px}#task> .card:first-child:before{content:"COMM
 <section id="task">
  <div class="card"><textarea id="q" placeholder="شو بدك ينفّذ؟ (كود، تطبيق، صورة، خطة مونتاج…)"></textarea>
  <div class="row"><button class="btn" id="go">حلّل الأمر</button></div></div>
- <div class="card hide" id="plan"><b>تحليل AGI Future على الجهاز</b><div id="planbody" class="out" style="margin-top:8px"></div><div class="row"><button class="btn" id="asklocal">أرسل إلى العقل المحلي (عند توفره)</button></div></div>
+ <div class="card hide" id="plan"><b>تحليل AGI Future على الجهاز</b><div id="planbody" class="out" style="margin-top:8px"></div><div class="row"><button class="btn" id="asklocal">أرسل إلى محرك AGI Future</button></div></div>
  <div class="card hide" id="res"><div id="used"></div><div class="out" id="ans"></div><div id="imgs"></div>
  <div class="hide" id="fb"><div class="row"><button class="btn s" data-f="good">👍 ممتاز</button><button class="btn s" data-f="bad">👎 يحتاج تحسين</button></div>
  <input id="note" placeholder="ملاحظة اختيارية للتحسين"></div></div>
@@ -49,7 +49,7 @@ label{color:#b6d6ec;font-size:13px}#task> .card:first-child:before{content:"COMM
  <textarea id="src"></textarea><div class="row"><button class="btn" id="lrn">اكتسب المهارة</button></div><div id="prev" class="hide" style="margin-top:12px"></div></div></section>
 <section id="log" class="hide"><div class="card" id="loglist"></div></section>
 <section id="memory" class="hide"><div class="card"><b>الذاكرة الدائمة</b><p class="mu">احفظ معلومات تختارها أنت على الهاتف حتى دون اتصال. عند توفر الخادم تتم مزامنتها ليسترجع AGI Future الذكريات المرتبطة بطلبك. لا تُستخدم الذاكرة كأوامر تنفيذ.</p><textarea id="memcontent" placeholder="اكتب معلومة تريد من AGI Future تذكّرها…"></textarea><input id="memtags" placeholder="وسوم اختيارية، مثل: تفضيلات، مشروع"><div class="row"><button class="btn" id="memsave">احفظ بالذاكرة</button><button class="btn s" id="memrefresh">تحديث القائمة</button></div><div id="memlist" style="margin-top:12px"></div></div></section>\n<section id="set" class="hide"><div class="card">
- <label>عنوان محرك AGI Future المحلي<input id="api" type="url" placeholder="https://your-server.example.com"></label>
+ <label>عنوان محرك AGI Future<input id="api" type="url" placeholder="https://agi-future-engine.redgrainstudios.workers.dev"></label>
  <div class="row"><button class="btn" id="sv">حفظ</button></div>
  <hr style="border-color:rgba(88,190,235,.16);margin:18px 0">
  <b>هوية المالك · Supabase Auth</b>
@@ -75,6 +75,8 @@ const DEF=[
 {id:"vid",icon:"🎬",name:"المونتاج",ins:"ضع خطة مونتاج لقطة بلقطة: المدة، نوع اللقطة، الانتقال، الموسيقى، النص، الإيقاع، التصدير."},
 {id:"res",icon:"🔎",name:"البحث والتحليل",ins:"حلّل بخطوات منظمة، فرّق بين الحقائق والافتراضات، وقدّم خلاصة عملية."}];
 let S=ld("skills",DEF),L=ld("log",[]),M=ld("memories",[]),C=ld("cfg",{api:""}),cur=null,draft=null,currentConversationId=null;
+const TARGET_API_URL="https://agi-future-engine.redgrainstudios.workers.dev";
+if(!C.api)C.api=TARGET_API_URL;
 const TARGET_SUPABASE_URL="https://xznfuxabzfsmmorryxiy.supabase.co";
 const TARGET_SUPABASE_PUBLISHABLE_KEY="sb_publishable_ML7aWNlV1YTe5zev_ZigMQ_XS-PZgzx";
 if((C.supabaseUrl||"").replace(/\/$/,"")!==TARGET_SUPABASE_URL){
@@ -148,10 +150,10 @@ function drawSkills(){const box=$("#sklist");box.textContent="";
  d.append(n,p,r);c.append(i,d);box.append(c)})}
 function drawLog(){const b=$("#loglist");b.textContent="";if(!L.length){b.textContent="لا نشاط بعد.";return}
  L.forEach(x=>{const d=document.createElement("div");d.className="log";d.textContent=x.t+" — "+x.m;b.append(d)})}
-async function claude(prompt,max,activeSkills=[]){
+async function agiChat(prompt,max,activeSkills=[]){
  const j=await apiFetch("/api/chat",{method:"POST",body:JSON.stringify({message:prompt,conversation_id:currentConversationId,skills:activeSkills.map(s=>s.name+": "+s.ins)})});
  currentConversationId=j.conversation_id||currentConversationId;return j.answer||""}
-async function cjson(p){const t=await claude(p,1500);const m=t.match(/\{[\s\S]*\}/);if(!m)throw new Error("رد غير صالح");return JSON.parse(m[0])}
+async function cjson(p){const t=await agiChat(p,1500);const m=t.match(/\{[\s\S]*\}/);if(!m)throw new Error("رد غير صالح");return JSON.parse(m[0])}
 async function genImage(prompt){
  const j=await apiFetch("/api/images",{method:"POST",body:JSON.stringify({prompt})});
  return j.image}
@@ -186,15 +188,15 @@ $("#go").onclick=()=>{
 $("#asklocal").onclick=async()=>{
  if(!pendingCommand)return;
  const b=$("#asklocal");b.disabled=true;b.textContent="يتصل بالعقل المحلي…";
- $("#res").classList.remove("hide");$("#fb").classList.add("hide");$("#used").textContent="";$("#imgs").textContent="";$("#ans").textContent="جارٍ إرسال الأمر إلى محرك النموذج المحلي…";
+ $("#res").classList.remove("hide");$("#fb").classList.add("hide");$("#used").textContent="";$("#imgs").textContent="";$("#ans").textContent="جارٍ إرسال الأمر إلى محرك AGI Future…";
  try{
   const p=analyzeCommand(pendingCommand),skills=p.chosen;
   const prompt="حلّل الطلب بعمق، ولا تدّع تنفيذ أفعال خارجية. اذكر الافتراضات والخطوات والمخرجات.\nالتصنيف: "+p.category+"\nالمهارات: "+skills.map(s=>s.name+": "+s.ins).join("\n")+"\nطلب المستخدم: "+pendingCommand;
-  const ans=await claude(prompt,4000,skills);
+  const ans=await agiChat(prompt,4000,skills);
   cur={q:pendingCommand,used:skills.map(s=>s.id),ans,conversation_id:currentConversationId};
   skills.forEach(s=>{const chip=document.createElement("span");chip.className="chip";chip.textContent=s.icon+" "+s.name;$("#used").append(chip)});
-  $("#ans").textContent=ans;$("#fb").classList.remove("hide");log("استجابة المحرك المحلي: "+pendingCommand.slice(0,40));
- }catch(e){$("#ans").textContent="التحليل الأولي ظاهر أعلاه. لم أستطع الوصول إلى محرك النموذج المحلي: "+e.message+"\nلم يتم إرسال الطلب إلى Claude أو OpenAI."}
+  $("#ans").textContent=ans;$("#fb").classList.remove("hide");log("استجابة محرك AGI Future: "+pendingCommand.slice(0,40));
+ }catch(e){$("#ans").textContent="التحليل الأولي ظاهر أعلاه. لم أستطع الوصول إلى محرك AGI Future: "+e.message+"\nلم يتم تأكيد وصول الطلب إلى محرك الذكاء الاصطناعي."}
  b.disabled=false;b.textContent="أرسل إلى العقل المحلي (عند توفره)";
 };
 document.querySelectorAll("[data-f]").forEach(b=>b.onclick=async()=>{
@@ -202,11 +204,8 @@ document.querySelectorAll("[data-f]").forEach(b=>b.onclick=async()=>{
  const rating=b.dataset.f==="good"?1:-1,note=$("#note").value.trim();
  b.disabled=true;
  try{
-  const base=(C.api||"").trim().replace(/\/$/,"");
-  if(!base||!cur.conversation_id)throw new Error("تأكد من اتصال الخادم ثم أعد تنفيذ المهمة.");
-  const r=await fetch(base+"/api/feedback",{method:"POST",headers:{"content-type":"application/json"},
-   body:JSON.stringify({conversation_id:cur.conversation_id,rating,note})});
-  const j=await r.json();if(!r.ok)throw new Error(j.detail||"تعذّر حفظ التقييم");
+  if(!cur.conversation_id)throw new Error("تأكد من اتصال الخادم ثم أعد تنفيذ المهمة.");
+  await apiFetch("/api/feedback",{method:"POST",body:JSON.stringify({conversation_id:cur.conversation_id,rating,note})});
   log("تم حفظ التقييم: "+(rating===1?"ممتاز":"يحتاج تحسين"));
   $("#fb").classList.add("hide");
  }catch(e){alert(e.message)}
@@ -287,7 +286,7 @@ async function supabaseAuth(mode){
  const response=await fetch(C.supabaseUrl+endpoint,{method:"POST",headers:{"Content-Type":"application/json","apikey":C.supabasePublishableKey},body:JSON.stringify({email,password})});
  const data=await response.json();
  if(!response.ok)throw new Error(data.msg||data.message||data.error_description||data.error||"تعذّر إكمال تسجيل الدخول.");
- if(data.access_token){C.authToken=data.access_token;C.refreshToken=data.refresh_token||"";C.ownerUserId=data.user?.id||data.id||"";sv("cfg",C);sbStatus.textContent="تم تسجيل الدخول. معرّف المالك: "+C.ownerUserId+" — أضفه إلى إعدادات الخادم AGI_OWNER_USER_ID.";}
+ if(data.access_token){C.authToken=data.access_token;C.refreshToken=data.refresh_token||"";C.ownerUserId=data.user?.id||data.id||"";sv("cfg",C);sbStatus.textContent="تم تسجيل الدخول. يتحقق محرك AGI Future من صلاحية حساب المالك عند كل طلب.";}
  else if(mode==="signup"){sbStatus.textContent="تم إرسال طلب إنشاء الحساب. إذا كان تأكيد البريد مفعّلاً، افتح رسالة البريد وأكّد الحساب ثم سجّل الدخول.";}
  else {sbStatus.textContent="لم يرجع Supabase جلسة دخول؛ تحقق من إعدادات تأكيد البريد.";}
 }
@@ -295,6 +294,6 @@ $("#sv").onclick=()=>{saveAuthConfig();syncSkills();syncMemories();alert("تم �
 $("#sbregister").onclick=async()=>{sbStatus.textContent="جارٍ إنشاء الحساب…";try{await supabaseAuth("signup")}catch(e){sbStatus.textContent=e.message}};
 $("#sblogin").onclick=async()=>{sbStatus.textContent="جارٍ تسجيل الدخول…";try{await supabaseAuth("login");if(C.authToken){await syncSkills();await syncMemories()}}catch(e){sbStatus.textContent=e.message}};
 $("#sblogout").onclick=async()=>{try{if(C.authToken&&C.supabaseUrl)await fetch(C.supabaseUrl+"/auth/v1/logout",{method:"POST",headers:{"apikey":C.supabasePublishableKey,"Authorization":"Bearer "+C.authToken}})}catch(e){}delete C.authToken;delete C.refreshToken;delete C.ownerUserId;sv("cfg",C);sbStatus.textContent="تم تسجيل الخروج من هذا الجهاز."};
-if(C.authToken&&C.ownerUserId)sbStatus.textContent="جلسة محفوظة لهذا الحساب: "+C.ownerUserId;else sbStatus.textContent="اتصال Supabase Auth جاهز على مشروع فرانكفورت. أنشئ حساب المالك أو سجّل الدخول؛ ربط بيانات التطبيق السحابية يحتاج إعداد الخادم أيضاً.";
-drawSkills();drawLog();syncSkills();syncMemories();
+if(C.authToken&&C.ownerUserId)sbStatus.textContent="توجد جلسة محفوظة. سيتم تجديدها تلقائياً عند الحاجة.";else sbStatus.textContent="Supabase Auth جاهز. سجّل الدخول بحساب المالك لاستخدام المحادثات والذاكرة السحابية.";
+drawSkills();drawLog();if(C.authToken){syncSkills();syncMemories();}
 </script></body></html>
