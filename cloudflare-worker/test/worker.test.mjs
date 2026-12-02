@@ -140,7 +140,7 @@ async function sha256(value) {
 
 test("backup export adds a stable SHA-256 checksum", async () => {
   const originalFetch = globalThis.fetch;
-  const data = { conversations: [], messages: [], feedback: [], memories: [], skills: [] };
+  const data = { conversations: [{ id: "123e4567-e89b-42d3-a456-426614174020", title: "عنوان محفوظ", created_at: "2026-12-02T00:00:00Z", updated_at: "2026-12-02T00:00:00Z" }], messages: [], feedback: [], memories: [], skills: [] };
   globalThis.fetch = async (url, options = {}) => {
     if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "owner-1" }), { status: 200 });
     if (String(url).endsWith("/rest/v1/rpc/agi_backup_export")) {
@@ -156,6 +156,7 @@ test("backup export adds a stable SHA-256 checksum", async () => {
     assert.equal(response.status, 200);
     const pack = await response.json();
     assert.equal(pack.checksum_sha256, await sha256(stableStringify(data)));
+    assert.equal(pack.data.conversations[0].title, "عنوان محفوظ");
   } finally {
     globalThis.fetch = originalFetch;
   }
