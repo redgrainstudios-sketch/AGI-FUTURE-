@@ -55,6 +55,6 @@ Chat inference uses `@cf/google/gemma-4-26b-a4b-it` through Workers AI. This is 
 
 ## Deployment status
 
-The complete API source and app integration are committed on `agi-future-evolution`. The updated Worker script must be deployed to the existing `agi-future-engine` Worker before the app can use the new memory, skill, feedback, and backup routes. Verify `/health`, then sign in from the app and run the authenticated end-to-end checks before treating the online release as ready.
+The complete API source and app integration are committed on `agi-future-evolution`. The updated script has been deployed to the existing `agi-future-engine` Worker, and Cloudflare confirms the new API version is receiving 100% of Worker traffic. GitHub Actions now checks the public `/health` response. An authenticated app-to-database chat/backup test still requires signing in from the app; do not treat that as verified until the device test succeeds.
 
 Never delete or replace the separate legacy Workers as part of this deployment.
