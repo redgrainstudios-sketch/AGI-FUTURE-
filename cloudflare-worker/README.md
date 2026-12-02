@@ -5,7 +5,7 @@ This Worker is the online API gateway for the Android/web client. It uses Cloudf
 ## API coverage
 
 - `GET /health` — public health/version response.
-- `POST /api/chat` — owner-authenticated AI chat; saves user and assistant messages, returns related memory hits.
+- `POST /api/chat` — owner-authenticated AI chat; saves user and assistant messages, returns up to four recent memory records as context.
 - `POST /api/feedback` — stores an owner-scoped rating and optional note.
 - `GET /api/memories?q=...` — lists/searches the owner's memories.
 - `POST /api/memories` — creates a memory.
@@ -21,7 +21,7 @@ This Worker is the online API gateway for the Android/web client. It uses Cloudf
 - Every private API route requires a Supabase access token.
 - The Worker verifies the token through Supabase Auth and checks the authenticated user against `AGI_OWNER_USER_ID`.
 - Database operations use the same user JWT and the publishable key; there is no service-role key in the Worker or client.
-- `public.agi_api(text,jsonb)` is a `SECURITY INVOKER` RPC. It accesses the existing `agi_private` schema under the caller's JWT and row-level security policies. The private schema itself is not exposed through the REST API.
+- `public.agi_api(text,jsonb)` and `public.agi_memories_list(text,integer)` are `SECURITY INVOKER` RPCs. It accesses the existing `agi_private` schema under the caller's JWT and row-level security policies. The private schema itself is not exposed through the REST API.
 - RLS policies bind records to `auth.uid()`; message and feedback inserts also require ownership of the parent conversation.
 - CORS allows Capacitor localhost origins by default. Set `ALLOWED_ORIGINS` to a comma-separated list if the app is served from another trusted origin.
 - Secrets and tokens must never be committed to GitHub or included in the APK.
@@ -55,6 +55,6 @@ Chat inference uses `@cf/google/gemma-4-26b-a4b-it` through Workers AI. This is 
 
 ## Deployment status
 
-The complete API source and app integration are committed on `agi-future-evolution`. The updated script has been deployed to the existing `agi-future-engine` Worker, and Cloudflare confirms the new API version is receiving 100% of Worker traffic. GitHub Actions now checks the public `/health` response. An authenticated app-to-database chat/backup test still requires signing in from the app; do not treat that as verified until the device test succeeds.
+The complete API source and app integration are committed on `agi-future-evolution`. The updated script has been deployed to the existing `agi-future-engine` Worker, and Cloudflare confirms the new API version is receiving 100% of Worker traffic. GitHub Actions contract tests and the live public `/health` check pass. Supabase RPC operations (chat persistence, memory search, skills, feedback, and backup export/import) were also exercised inside rolled-back authenticated database transactions. A real app sign-in and end-to-end chat from the user's device remains the final device-level check.
 
 Never delete or replace the separate legacy Workers as part of this deployment.
