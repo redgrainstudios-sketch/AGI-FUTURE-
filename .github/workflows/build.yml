@@ -24,6 +24,26 @@ jobs:
       - run: npx cap add android
       - run: npx cap sync android
 
+      - name: Set Android app version from package.json
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+          version = json.loads(Path("package.json").read_text())["version"]
+          major, minor, patch = (int(part) for part in version.split("."))
+          version_code = major * 10000 + minor * 100 + patch
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
+          source, name_count = re.subn(r"versionName\\s+['"][^'"]+['"]", f'versionName "{version}"', source, count=1)
+          source, code_count = re.subn(r"versionCode\\s+\\d+", f"versionCode {version_code}", source, count=1)
+          if name_count != 1 or code_count != 1:
+              raise SystemExit("Could not safely update Android versionName/versionCode")
+          gradle.write_text(source)
+          print(f"Building AGI FUTURE {version} (versionCode {version_code})")
+          PY
+
       - name: Apply AGI Future launcher icon
         shell: bash
         run: |
