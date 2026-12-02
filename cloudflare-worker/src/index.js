@@ -51,15 +51,15 @@ async function verifyOwner(request, env) {
   return { ok: true, token: match[1], userId: user.id };
 }
 
-async function supabaseRpc(env, token, action, payload = {}) {
-  const response = await fetch(env.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/rpc/agi_api", {
+async function supabaseFunction(env, token, functionName, payload) {
+  const response = await fetch(env.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/rpc/" + functionName, {
     method: "POST",
     headers: {
       apikey: env.SUPABASE_PUBLISHABLE_KEY,
       Authorization: "Bearer " + token,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ p_action: action, p_payload: payload }),
+    body: JSON.stringify(payload),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -68,6 +68,10 @@ async function supabaseRpc(env, token, action, payload = {}) {
     throw error;
   }
   return data;
+}
+
+async function supabaseRpc(env, token, action, payload = {}) {
+  return supabaseFunction(env, token, "agi_api", { p_action: action, p_payload: payload });
 }
 
 function stableStringify(value) {
@@ -196,7 +200,10 @@ export default {
     }
     if (url.pathname === "/api/memories" && request.method === "GET") {
       try {
-        const data = await supabaseRpc(env, auth.token, "memories_list", { q: url.searchParams.get("q") || "", limit: Math.min(100, Number(url.searchParams.get("limit") || 50)) });
+        const data = await supabaseFunction(env, auth.token, "agi_memories_list", {
+          p_q: url.searchParams.get("q") || "",
+          p_limit: Math.min(100, Math.max(1, Number(url.searchParams.get("limit") || 50))),
+        });
         return json(data, 200, origin, env);
       } catch (error) { return json({ detail: error.message }, error.status || 502, origin, env); }
     }
