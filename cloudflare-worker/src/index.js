@@ -147,6 +147,16 @@ async function handleBackup(request, env, auth, origin, isImport) {
     const count = expected.reduce((sum, key) => sum + pack.data[key].length, 0);
     if (count > MAX_BACKUP_ROWS) return json({ detail: "عدد السجلات في النسخة أكبر من الحد المسموح." }, 413, origin, env);
     if (pack.checksum_sha256 !== await checksum(pack.data)) return json({ detail: "فشل التحقق من سلامة النسخة الاحتياطية." }, 400, origin, env);
+    if (pack.data.conversations.some((row) => !validId(row.id))) {
+      return json({ detail: "تحتوي النسخة على معرّف محادثة غير صالح." }, 400, origin, env);
+    }
+    // Older local SQLite backups used integer message/feedback IDs and local-only memory IDs.
+    // Those records have no external references, so assign UUIDs before inserting into Supabase.
+    for (const table of ["messages", "feedback", "memories"]) {
+      for (const row of pack.data[table]) {
+        if (!validId(row.id)) row.id = crypto.randomUUID();
+      }
+    }
     const result = await supabaseRpc(env, auth.token, "backup_import", pack);
     return json({ ...result, message: "تم دمج النسخة الاحتياطية دون حذف أو استبدال السجلات الموجودة." }, 200, origin, env);
   } catch (error) {
