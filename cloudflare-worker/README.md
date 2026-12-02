@@ -1,32 +1,60 @@
-# AGI FUTURE Cloudflare AI Worker (initial chat gateway)
+# AGI FUTURE — Cloudflare Worker API
 
-This is an initial cloud chat gateway for the AGI FUTURE Android/web client.
+This Worker is the online API gateway for the Android/web client. It uses Cloudflare Workers AI for chat inference and Supabase Auth + the private `agi_private` schema for owner-scoped persistence.
 
-## Included
-- `GET /health`
-- `POST /api/chat`
-- Cloudflare Workers AI binding using `@cf/google/gemma-4-26b-a4b-it`
-- Supabase Auth access-token verification and an owner UUID allowlist
-- CORS support for Capacitor and configured web origins
+## API coverage
 
-## Not included yet
-This is deliberately **not** a complete replacement for the FastAPI backend. It does not persist conversations, memories, skills, or feedback; it does not implement backup/import or image generation. Do not configure this endpoint as the production app backend until those features are implemented and tested.
+- `GET /health` — public health/version response.
+- `POST /api/chat` — owner-authenticated AI chat; saves user and assistant messages, returns related memory hits.
+- `POST /api/feedback` — stores an owner-scoped rating and optional note.
+- `GET /api/memories?q=...` — lists/searches the owner's memories.
+- `POST /api/memories` — creates a memory.
+- `PUT /api/memories/{uuid}` and `DELETE /api/memories/{uuid}` — updates/deletes a memory.
+- `GET /api/skills` — lists the owner's skills.
+- `PUT /api/skills/{id}` and `DELETE /api/skills/{id}` — versioned skill save/delete.
+- `GET /api/backup/export` — exports conversations, messages, feedback, memories, and skills with a SHA-256 checksum.
+- `POST /api/backup/import` — validates the schema/checksum and performs a merge-only restore.
+- `POST /api/images` — deliberately returns HTTP 501 until a self-hosted image model is available.
 
-## Cloudflare dashboard setup
-1. Create a Worker named `agi-future-engine` and deploy this source (or connect this repository and set the root directory to `cloudflare-worker`).
-2. Enable the Workers AI binding named `AI` in the Worker's settings.
-3. Add these secrets/variables in Worker Settings:
-   - `SUPABASE_URL`: the existing AGI FUTURE Frankfurt project URL.
-   - `SUPABASE_PUBLISHABLE_KEY`: the project's publishable key (not a service-role key).
-   - `AGI_OWNER_USER_ID`: the UUID of the actual owner account after it has been created and verified.
-   - `ALLOWED_ORIGINS`: comma-separated allowed app origins; include `capacitor://localhost` and the actual web origin if applicable.
-4. Keep the Cloudflare account on the Free plan. Do not add a payment method or upgrade to a paid plan for this setup.
-5. Check `/health`, then test authenticated `/api/chat` using the owner's Supabase access token.
+## Security and data model
 
-Never place service-role keys, access tokens, or passwords in source control, APK files, or chat messages.
+- Every private API route requires a Supabase access token.
+- The Worker verifies the token through Supabase Auth and checks the authenticated user against `AGI_OWNER_USER_ID`.
+- Database operations use the same user JWT and the publishable key; there is no service-role key in the Worker or client.
+- `public.agi_api(text,jsonb)` is a `SECURITY INVOKER` RPC. It accesses the existing `agi_private` schema under the caller's JWT and row-level security policies. The private schema itself is not exposed through the REST API.
+- RLS policies bind records to `auth.uid()`; message and feedback inserts also require ownership of the parent conversation.
+- CORS allows Capacitor localhost origins by default. Set `ALLOWED_ORIGINS` to a comma-separated list if the app is served from another trusted origin.
+- Secrets and tokens must never be committed to GitHub or included in the APK.
 
-## Free-tier note
-Workers AI has a daily free allocation of 10,000 Neurons. When the free allocation or another free-plan limit is reached, requests can fail until the limit resets. No unlimited free inference is promised.
+## Cloudflare configuration
 
-## Current integration status
-The mobile app already sends a Supabase bearer token to its configured API URL. The current FastAPI server has additional memory/skills/feedback endpoints and persistence that this first Worker does not yet provide. Keep the existing backend URL unchanged until the remaining endpoints are ported and end-to-end tested.
+Worker name: `agi-future-engine`
+
+Required bindings/secrets:
+- AI binding named `AI`.
+- Secret `SUPABASE_URL`.
+- Secret `SUPABASE_PUBLISHABLE_KEY`.
+- Secret `AGI_OWNER_USER_ID`.
+- Optional plain-text variable `ALLOWED_ORIGINS`.
+
+The Supabase schema/RPC migrations are maintained separately in the connected Supabase project. The app must use the same Supabase project and owner account configured in the Worker.
+
+## Tests
+
+Run the Worker contract tests with Node.js 20:
+
+```bash
+node --test cloudflare-worker/test/*.test.mjs
+```
+
+GitHub Actions runs these tests on changes to this directory.
+
+## AI model and free-tier limits
+
+Chat inference uses `@cf/google/gemma-4-26b-a4b-it` through Workers AI. This is hosted inference, not local Ollama inference. Cloudflare's free allocation is limited and may be exhausted; do not assume unlimited free usage. Image generation remains disabled and no external image provider is used.
+
+## Deployment status
+
+The complete API source and app integration are committed on `agi-future-evolution`. The updated Worker script must be deployed to the existing `agi-future-engine` Worker before the app can use the new memory, skill, feedback, and backup routes. Verify `/health`, then sign in from the app and run the authenticated end-to-end checks before treating the online release as ready.
+
+Never delete or replace the separate legacy Workers as part of this deployment.
