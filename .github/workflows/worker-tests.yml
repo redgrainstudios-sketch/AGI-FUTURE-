@@ -1,0 +1,24 @@
+name: Cloudflare Worker tests
+
+on:
+  push:
+    branches: [agi-future-evolution]
+    paths:
+      - "cloudflare-worker/**"
+      - ".github/workflows/worker-tests.yml"
+  pull_request:
+    branches: [agi-future-evolution]
+    paths:
+      - "cloudflare-worker/**"
+      - ".github/workflows/worker-tests.yml"
+
+jobs:
+  worker-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Test Worker API and owner security
+        run: node --test cloudflare-worker/test/*.test.mjs
